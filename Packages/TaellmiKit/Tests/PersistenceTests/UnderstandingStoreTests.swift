@@ -183,3 +183,96 @@ struct ConceptKindConfigTests {
         #expect(kinds.first?.symbol == "person")
     }
 }
+
+@Suite("Your renames and merges reach the graph")
+struct ConceptCurationGraphTests {
+    typealias Harness = UnderstandingStoreTests.Harness
+
+    private func mention(_ kind: String, _ name: String, _ range: Range<Int>) -> ConceptMention {
+        ConceptMention(kind: kind, name: name, utf16Range: range)
+    }
+
+    @Test("merging moves every mention to the concept that stays, with its words still marked")
+    func merge() throws {
+        let h = try Harness()
+        try h.add("a", ["Mit Kym."])
+        try h.add("b", ["Kimm kommt."])
+        try h.understand("a", summary: nil, [mention("person", "Kym", 4..<10)])
+        try h.understand("b", summary: nil, [mention("person", "Kimm", 0..<6)])
+        var curation = ConceptCuration()
+        curation.merge(
+            [ConceptName(kind: "person", name: "Kym"), ConceptName(kind: "person", name: "Kimm")],
+            into: ConceptName(kind: "person", name: "Sam"))
+        try h.store.apply(curation)
+        let concepts = try h.store.concepts()
+        #expect(concepts.map(\.name) == ["Sam"])
+        #expect(concepts.first?.thoughtCount == 2)
+        #expect(try h.store.understanding(entryID: "a")?.concepts.first?.utf16Ranges == [4..<10])
+    }
+
+    @Test("a thought understood again after a merge lands on the merged concept")
+    func newAnalysisFollows() throws {
+        let h = try Harness()
+        try h.add("a", ["Mit Kym."])
+        var curation = ConceptCuration()
+        curation.rename(ConceptName(kind: "person", name: "Kym"), to: "Sam")
+        let text = try #require(try h.index.entry(id: "a")).text
+        try h.store.replace(
+            entryID: "a", sourceText: text,
+            understanding: Understanding(summary: nil, mentions: [mention("person", "Kym", 4..<10)]),
+            provenance: .init(modelID: "m", promptRefs: "p"), curation: curation)
+        #expect(try h.store.concepts().map(\.name) == ["Sam"])
+    }
+
+    @Test("a kind change moves the concept to its new kind")
+    func kind() throws {
+        let h = try Harness()
+        try h.add("a", ["Die Zeit schreibt."])
+        try h.understand("a", summary: nil, [mention("person", "Zeit", 4..<8)])
+        var curation = ConceptCuration()
+        curation.changeKind(ConceptName(kind: "person", name: "Zeit"), to: "topic")
+        try h.store.apply(curation)
+        #expect(try h.store.concepts().map(\.kind) == ["topic"])
+    }
+
+    @Test("splitting a merged name off (or undoing the merge) brings its own concept back in the graph")
+    func splitBack() throws {
+        let h = try Harness()
+        try h.add("a", ["Mit Kym."])
+        try h.add("b", ["Sam kommt."])
+        try h.understand("a", summary: nil, [mention("person", "Kym", 4..<10)])
+        try h.understand("b", summary: nil, [mention("person", "Sam", 0..<5)])
+        let kym = ConceptName(kind: "person", name: "Kym")
+        var curation = ConceptCuration()
+        curation.merge([kym], into: ConceptName(kind: "person", name: "Sam"))
+        try h.store.apply(curation)
+        #expect(try h.store.concepts().map(\.name) == ["Sam"])
+        curation.split(kym)
+        try h.store.apply(curation)
+        #expect(Set(try h.store.concepts().map(\.name)) == ["Sam", "Kym"])
+        #expect(try h.store.understanding(entryID: "a")?.concepts.first?.name == "Kym")
+    }
+
+    @Test("a passage naming both merged concepts keeps every word marked once")
+    func mergedRangesOnce() throws {
+        let h = try Harness()
+        try h.add("a", ["Kym, also Sam."])
+        try h.understand(
+            "a", summary: nil, [mention("person", "Kym", 0..<6), mention("person", "Sam", 13..<18)])
+        var curation = ConceptCuration()
+        curation.merge([ConceptName(kind: "person", name: "Kym")], into: ConceptName(kind: "person", name: "Sam"))
+        try h.store.apply(curation)
+        #expect(try h.store.understanding(entryID: "a")?.concepts.first?.utf16Ranges == [0..<6, 13..<18])
+    }
+
+    @Test("a spelling-only rename changes the shown name")
+    func spellingOnly() throws {
+        let h = try Harness()
+        try h.add("a", ["Mit Sam."])
+        try h.understand("a", summary: nil, [mention("person", "Sam", 4..<9)])
+        var curation = ConceptCuration()
+        curation.rename(ConceptName(kind: "person", name: "Sam"), to: "SAM")
+        try h.store.apply(curation)
+        #expect(try h.store.concepts().map(\.name) == ["SAM"])
+    }
+}

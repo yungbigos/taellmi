@@ -13,9 +13,9 @@ struct ThoughtMeaningTests {
     }
 
     private let kim = ThoughtConcept(
-        id: "concept:person:kim", kind: "person", name: "Kim", utf16Ranges: [4..<11])
+        id: "concept:person:kim", kind: "person", name: "Kim", utf16Ranges: [4..<7])
     private let heizung = ThoughtConcept(
-        id: "concept:topic:heizung", kind: "topic", name: "Heizung", utf16Ranges: [21..<28])
+        id: "concept:topic:heizung", kind: "topic", name: "Heizung", utf16Ranges: [17..<24])
 
     private func setUp() async -> (ExploreViewModel, FakeLibrary) {
         let a = entry("a", "Mit Kim über die Heizung geredet.")
@@ -52,12 +52,12 @@ struct ThoughtMeaningTests {
         let text = "Mit Kim über die Heizung geredet."
         #expect(
             model.highlights(in: text, entryID: "a") == [
-                TextHighlight(range: 4..<11, kind: .concept("person")),
-                TextHighlight(range: 21..<28, kind: .concept("topic")),
+                TextHighlight(range: 4..<7, kind: .concept("person")),
+                TextHighlight(range: 17..<24, kind: .concept("topic")),
             ])
         model.query.text = "geredet"
         await model.refresh()
-        #expect(model.highlights(in: text, entryID: "a").contains(TextHighlight(range: 29..<36, kind: .word)))
+        #expect(model.highlights(in: text, entryID: "a").contains(TextHighlight(range: 25..<32, kind: .word)))
     }
 
     @Test("concept highlights are dropped once the text was edited away from what was analysed")

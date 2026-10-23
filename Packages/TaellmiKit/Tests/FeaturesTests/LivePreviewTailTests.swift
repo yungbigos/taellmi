@@ -12,7 +12,7 @@ struct LivePreviewTailTests {
     func long() {
         let text = "Heute war ich lange an der Isar und danach noch kurz bei Kim im Englischen Garten"
         let tail = LivePreviewTail.tail(of: text, maxCharacters: 30)
-        #expect(tail == "… Kim im Englischen Garten")
+        #expect(tail == "… bei Kim im Englischen Garten")
         #expect(tail.count <= 32)
     }
 

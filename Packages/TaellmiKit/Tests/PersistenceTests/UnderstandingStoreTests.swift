@@ -52,12 +52,12 @@ struct UnderstandingStoreTests {
         try h.add("a", ["Mit Kim telefoniert.", "Die Heizung gluckert."])
         try h.understand(
             "a", summary: "Telefonat mit Kim; die Heizung macht Geräusche.",
-            [mention("person", "Kim", 4..<11), mention("topic", "Heizung", 29..<36)])
+            [mention("person", "Kim", 4..<7), mention("topic", "Heizung", 25..<32)])
 
         let read = try #require(try h.store.understanding(entryID: "a"))
         #expect(read.summary == "Telefonat mit Kim; die Heizung macht Geräusche.")
         #expect(read.concepts.map(\.name) == ["Kim", "Heizung"])
-        #expect(read.concepts.first?.utf16Ranges == [4..<11])
+        #expect(read.concepts.first?.utf16Ranges == [4..<7])
     }
 
     @Test("the same name in two thoughts is one concept; a different kind is another")
@@ -65,8 +65,8 @@ struct UnderstandingStoreTests {
         let h = try Harness()
         try h.add("a", ["Mit Kim."])
         try h.add("b", ["Kim kommt morgen."])
-        try h.understand("a", summary: nil, [mention("person", "Kim", 4..<11)])
-        try h.understand("b", summary: nil, [mention("person", "kim", 0..<7)])
+        try h.understand("a", summary: nil, [mention("person", "Kim", 4..<7)])
+        try h.understand("b", summary: nil, [mention("person", "kim", 0..<3)])
 
         let concepts = try h.store.concepts()
         #expect(concepts.count == 1)
@@ -79,8 +79,8 @@ struct UnderstandingStoreTests {
         let h = try Harness()
         try h.add("a", ["Mit Kim in Giesing."])
         try h.understand(
-            "a", summary: nil, [mention("person", "Kim", 4..<11), mention("place", "Giesing", 15..<22)])
-        try h.understand("a", summary: nil, [mention("place", "Giesing", 15..<22)])
+            "a", summary: nil, [mention("person", "Kim", 4..<7), mention("place", "Giesing", 11..<18)])
+        try h.understand("a", summary: nil, [mention("place", "Giesing", 11..<18)])
 
         #expect(try h.store.concepts().map(\.name) == ["Giesing"])
     }
@@ -89,15 +89,15 @@ struct UnderstandingStoreTests {
     func overview() throws {
         let h = try Harness()
         try h.add("a", ["Kim in Giesing."])
-        try h.add("b", ["Kim und Kai."])
+        try h.add("b", ["Kim und Sam."])
         try h.understand(
-            "a", summary: nil, [mention("person", "Kim", 0..<7), mention("place", "Giesing", 11..<18)])
-        try h.understand("b", summary: nil, [mention("person", "Kim", 0..<7), mention("person", "Kai", 12..<17)])
+            "a", summary: nil, [mention("person", "Kim", 0..<3), mention("place", "Giesing", 7..<14)])
+        try h.understand("b", summary: nil, [mention("person", "Kim", 0..<3), mention("person", "Sam", 8..<11)])
 
         let concepts = try h.store.concepts()
         #expect(concepts.first?.name == "Kim")
         let kim = try #require(concepts.first)
-        #expect(Set(try h.store.appearingWith(kim.id).map(\.name)) == ["Giesing", "Kai"])
+        #expect(Set(try h.store.appearingWith(kim.id).map(\.name)) == ["Giesing", "Sam"])
     }
 
     @Test("a thought is stale until understood, and again when its text or the prompts change")
@@ -108,7 +108,7 @@ struct UnderstandingStoreTests {
         try h.understand("a", summary: nil, [])
         #expect(try h.store.staleEntryIDs(promptRefs: "p@1").isEmpty)
         #expect(try h.store.staleEntryIDs(promptRefs: "p@2") == ["a"])
-        try h.add("a", ["Mit Kim und Kai."])
+        try h.add("a", ["Mit Kim und Sam."])
         #expect(try h.store.staleEntryIDs(promptRefs: "p@1") == ["a"])
     }
 
@@ -116,9 +116,9 @@ struct UnderstandingStoreTests {
     func resplit() throws {
         let h = try Harness()
         try h.add("a", ["Mit Kim."])
-        try h.understand("a", summary: nil, [mention("person", "Kim", 4..<11)])
+        try h.understand("a", summary: nil, [mention("person", "Kim", 4..<7)])
         try h.fragments.replace(
-            entryID: "a", spans: [TextSpan(text: "Mit Kim.", utf16Range: 0..<12)], sourceText: "Mit Kim.",
+            entryID: "a", spans: [TextSpan(text: "Mit Kim.", utf16Range: 0..<8)], sourceText: "Mit Kim.",
             method: "test@2")
         #expect(try h.store.staleEntryIDs(promptRefs: "p@1") == ["a"])
     }
@@ -137,10 +137,10 @@ struct UnderstandingStoreTests {
     func textChangedMeanwhile() throws {
         let h = try Harness()
         try h.add("a", ["Mit Kim."])
-        try h.add("a", ["Mit Kai und Kim."])
+        try h.add("a", ["Mit Sam und Kim."])
         let stored = try h.store.replace(
             entryID: "a", sourceText: "Mit Kim.",
-            understanding: Understanding(summary: nil, mentions: [mention("person", "Kim", 4..<11)]),
+            understanding: Understanding(summary: nil, mentions: [mention("person", "Kim", 4..<7)]),
             provenance: .init(modelID: "apple", promptRefs: "p@1"))
         #expect(stored == false)
         #expect(try h.store.understanding(entryID: "a") == nil)
@@ -150,7 +150,7 @@ struct UnderstandingStoreTests {
     func sourceText() throws {
         let h = try Harness()
         try h.add("a", ["Mit Kim."])
-        try h.understand("a", summary: nil, [mention("person", "Kim", 4..<11)])
+        try h.understand("a", summary: nil, [mention("person", "Kim", 4..<7)])
         #expect(try h.store.understanding(entryID: "a")?.sourceText == "Mit Kim.")
     }
 
@@ -158,7 +158,7 @@ struct UnderstandingStoreTests {
     func pruneAfterDelete() throws {
         let h = try Harness()
         try h.add("a", ["Mit Kim."])
-        try h.understand("a", summary: nil, [mention("person", "Kim", 4..<11)])
+        try h.understand("a", summary: nil, [mention("person", "Kim", 4..<7)])
         try h.index.remove(id: "a")
         #expect(try h.store.pruneConcepts() == 1)
     }
@@ -167,7 +167,7 @@ struct UnderstandingStoreTests {
     func deleteCascades() throws {
         let h = try Harness()
         try h.add("a", ["Mit Kim."])
-        try h.understand("a", summary: "Kurz.", [mention("person", "Kim", 4..<11)])
+        try h.understand("a", summary: "Kurz.", [mention("person", "Kim", 4..<7)])
         try h.index.remove(id: "a")
         #expect(try h.store.understanding(entryID: "a") == nil)
         #expect(try h.store.concepts().isEmpty)
@@ -197,8 +197,8 @@ struct ConceptCurationGraphTests {
         let h = try Harness()
         try h.add("a", ["Mit Kym."])
         try h.add("b", ["Kimm kommt."])
-        try h.understand("a", summary: nil, [mention("person", "Kym", 4..<10)])
-        try h.understand("b", summary: nil, [mention("person", "Kimm", 0..<6)])
+        try h.understand("a", summary: nil, [mention("person", "Kym", 4..<7)])
+        try h.understand("b", summary: nil, [mention("person", "Kimm", 0..<4)])
         var curation = ConceptCuration()
         curation.merge(
             [ConceptName(kind: "person", name: "Kym"), ConceptName(kind: "person", name: "Kimm")],
@@ -207,7 +207,7 @@ struct ConceptCurationGraphTests {
         let concepts = try h.store.concepts()
         #expect(concepts.map(\.name) == ["Sam"])
         #expect(concepts.first?.thoughtCount == 2)
-        #expect(try h.store.understanding(entryID: "a")?.concepts.first?.utf16Ranges == [4..<10])
+        #expect(try h.store.understanding(entryID: "a")?.concepts.first?.utf16Ranges == [4..<7])
     }
 
     @Test("a thought understood again after a merge lands on the merged concept")
@@ -219,7 +219,7 @@ struct ConceptCurationGraphTests {
         let text = try #require(try h.index.entry(id: "a")).text
         try h.store.replace(
             entryID: "a", sourceText: text,
-            understanding: Understanding(summary: nil, mentions: [mention("person", "Kym", 4..<10)]),
+            understanding: Understanding(summary: nil, mentions: [mention("person", "Kym", 4..<7)]),
             provenance: .init(modelID: "m", promptRefs: "p"), curation: curation)
         #expect(try h.store.concepts().map(\.name) == ["Sam"])
     }
@@ -240,8 +240,8 @@ struct ConceptCurationGraphTests {
         let h = try Harness()
         try h.add("a", ["Mit Kym."])
         try h.add("b", ["Sam kommt."])
-        try h.understand("a", summary: nil, [mention("person", "Kym", 4..<10)])
-        try h.understand("b", summary: nil, [mention("person", "Sam", 0..<5)])
+        try h.understand("a", summary: nil, [mention("person", "Kym", 4..<7)])
+        try h.understand("b", summary: nil, [mention("person", "Sam", 0..<3)])
         let kym = ConceptName(kind: "person", name: "Kym")
         var curation = ConceptCuration()
         curation.merge([kym], into: ConceptName(kind: "person", name: "Sam"))
@@ -258,18 +258,18 @@ struct ConceptCurationGraphTests {
         let h = try Harness()
         try h.add("a", ["Kym, also Sam."])
         try h.understand(
-            "a", summary: nil, [mention("person", "Kym", 0..<6), mention("person", "Sam", 13..<18)])
+            "a", summary: nil, [mention("person", "Kym", 0..<3), mention("person", "Sam", 10..<13)])
         var curation = ConceptCuration()
         curation.merge([ConceptName(kind: "person", name: "Kym")], into: ConceptName(kind: "person", name: "Sam"))
         try h.store.apply(curation)
-        #expect(try h.store.understanding(entryID: "a")?.concepts.first?.utf16Ranges == [0..<6, 13..<18])
+        #expect(try h.store.understanding(entryID: "a")?.concepts.first?.utf16Ranges == [0..<3, 10..<13])
     }
 
     @Test("a spelling-only rename changes the shown name")
     func spellingOnly() throws {
         let h = try Harness()
         try h.add("a", ["Mit Sam."])
-        try h.understand("a", summary: nil, [mention("person", "Sam", 4..<9)])
+        try h.understand("a", summary: nil, [mention("person", "Sam", 4..<7)])
         var curation = ConceptCuration()
         curation.rename(ConceptName(kind: "person", name: "Sam"), to: "SAM")
         try h.store.apply(curation)

@@ -26,7 +26,7 @@ struct ConceptCurationTests {
         // Sam itself was renamed, not merged: only the merged names can be split off.
         #expect(
             curation.mergedNames(into: ConceptName(kind: "person", name: "Sam K.")).map(\.name).sorted() == [
-                "Kym", "Kimm",
+                "Kimm", "Kym",
             ])
     }
 

@@ -8,8 +8,8 @@ struct KoelnerPhonetikTests {
         arguments: [
             ("Wikipedia", "3412"),
             ("Müller-Lüdenscheidt", "65752682"),
-            ("Kym", "6756"),
-            ("Kim", "6756"),
+            ("Kym", "46"),
+            ("Kim", "46"),
             ("Christoph", "47823"),
             ("Bein", "16"),
             ("Ben", "16"),
@@ -73,20 +73,20 @@ struct VocabularyCorrectorTests {
         let classifier = FakeClassifier()
         #expect(corrector(["Ben"]).correct("Mein Bein tut weh.", using: classifier).text == "Mein Bein tut weh.")
         #expect(
-            corrector(["Kai"]).correct("Heute Sam getroffen.", using: classifier).text
-                == "Heute Kai getroffen.")
+            corrector(["Sascha"]).correct("Heute Sasha getroffen.", using: classifier).text
+                == "Heute Sascha getroffen.")
     }
 
     @Test("two Vocabulary terms that sound alike make the match ambiguous, so nothing changes")
     func ambiguousTerms() {
-        let result = corrector(["Kim", "Marlehn"]).correct(
+        let result = corrector(["Kim", "Kymm"]).correct(
             "Mit Kym gesprochen.", using: FakeClassifier(names: ["Kym"]))
         #expect(result.text == "Mit Kym gesprochen.")
     }
 
     @Test("an exact match and lower-case words are left alone")
     func exactAndLowercase() {
-        let classifier = FakeClassifier(names: ["Kim"])
+        let classifier = FakeClassifier(names: ["Kim", "kym"])
         #expect(corrector(["Kim"]).correct("Mit Kim.", using: classifier).corrections.isEmpty)
         #expect(corrector(["Kim"]).correct("die kym", using: classifier).corrections.isEmpty)
     }

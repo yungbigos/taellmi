@@ -24,7 +24,7 @@ struct EncryptedStorageTests {
         #expect(try storage.read("entries/x/entry.md") == text)
         let raw = try Data(contentsOf: archive.url.appendingPathComponent("entries/x/entry.md"))
         #expect(ArchiveCrypto.isSealed(raw))
-        #expect(raw.range(of: Data("Kim".utf8)) == nil)
+        #expect(raw.range(of: Data("Gedanke über Kim".utf8)) == nil)
         withExtendedLifetime(scratch) {}
     }
 

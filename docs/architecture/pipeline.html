@@ -497,7 +497,7 @@ mark::after { content: attr(data-k); font: 600 9.5px/1 var(--text); letter-spaci
       <ul style="margin:0;padding-left:18px;display:grid;gap:6px">
         <li><b>Check the kind</b> against the kinds enabled in config. Unknown kinds are skipped.</li>
         <li><b>Find the mention</b> in your text: every whole-word match, ignoring case. If the words aren't there, the concept is dropped. Nothing is shown that doesn't point back to what you said.</li>
-        <li><b>Merge by name</b>: the concept's id is kind + lowercased name, e.g. <code>concept:person:kim</code>. The same name in another thought is the same concept. Nothing smarter yet: "Kim" and "Leni" stay two people.</li>
+        <li><b>Merge by name</b>: the concept's id is kind + lowercased name, e.g. <code>concept:person:kim</code>. The same name in another thought is the same concept. Nothing smarter yet: "Kim" and "Kimmy" stay two people.</li>
         <li><b>Link to the passage</b> holding the words, with exact character positions. That is what badges and highlights use.</li>
         <li><b>Record provenance</b>: model id and <code>concepts@1+summary@1</code>. A new prompt version makes every thought stale, and the sweep runs them again.</li>
         <li>Concepts no passage mentions any more are deleted.</li>
@@ -506,7 +506,7 @@ mark::after { content: attr(data-k); font: 600 9.5px/1 var(--text); letter-spaci
   </div>
 
   <h3 style="margin-top:8px">a real run</h3>
-  <p class="quiet">Run today on this Mac with the exact prompts and schema from config, Apple's model, temperature 0.2, three times. This is a sample thought, not one of yours.</p>
+  <p class="quiet">Run today on this Mac with the exact prompts and schema from config, Apple's model, temperature 0.2, three times. This is a sample thought, not one of yours. Its person's name was later replaced with the invented "Kim", positions recomputed.</p>
   <div class="run">
     <div class="run-in">
       <div class="k">INPUT · 64 WORDS, ONE PASSAGE</div>
@@ -537,7 +537,7 @@ mark::after { content: attr(data-k); font: 600 9.5px/1 var(--text); letter-spaci
         <tr><td class="mono">node</td><td class="mono">concept:place:lissabon</td><td>label "Lissabon", kind place</td></tr>
         <tr><td class="mono">node</td><td class="mono">concept:topic:heizung · …:vermieter</td><td>two topic nodes</td></tr>
         <tr><td class="mono">node</td><td class="mono">concept:emotion:müde</td><td>shown as a feeling</td></tr>
-        <tr><td class="mono">edge</td><td class="mono">mentions</td><td>passage <span class="mono">fragment-…</span> → <span class="mono">concept:person:kim</span>, evidence <span class="mono">{"ranges":[[119,126]]}</span>, one edge per concept</td></tr>
+        <tr><td class="mono">edge</td><td class="mono">mentions</td><td>passage <span class="mono">fragment-…</span> → <span class="mono">concept:person:kim</span>, evidence <span class="mono">{"ranges":[[119,122]]}</span>, one edge per concept</td></tr>
         <tr><td class="mono">node</td><td class="mono">summary:&lt;thought id&gt;</td><td>the sentence, plus the source text, model <span class="mono">apple-foundation-system</span>, prompts <span class="mono">concepts@1+summary@1</span></td></tr>
       </tbody>
     </table>

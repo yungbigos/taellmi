@@ -1,6 +1,6 @@
 # The understand step on a sample thought (2026-10-20)
 
-A first look at what Apple's on-device model returns for the `concepts@1` and `summary@1` prompts ([ADR 0012](../decisions/0012-concepts-and-summaries.md)). Three runs on one made-up thought. This is a spot check, not an evaluation.
+A first look at what Apple's on-device model returns for the `concepts@1` and `summary@1` prompts ([ADR 0012](../decisions/0012-concepts-and-summaries.md)). Three runs on one made-up thought. This is a spot check, not an evaluation. The person's name in the thought and the prompt was later replaced with the invented "Kim"; the outputs and positions below are shown with it, positions recomputed.
 
 ## Setup
 
@@ -11,7 +11,7 @@ A first look at what Apple's on-device model returns for the `concepts@1` and `s
 
 ## Input
 
-64 words, so the summary runs too (`summary.min_words` is 40). The text is one paragraph of 388 characters, so it becomes one passage.
+64 words, so the summary runs too (`summary.min_words` is 40). The text is one paragraph of 384 characters, so it becomes one passage.
 
 > Heute Morgen wieder kaum geschlafen, weil die Heizung in der Wohnung die ganze Nacht geklackert hat. Ich habe dann mit Kim telefoniert, sie ist gerade in Lissabon für die Konferenz. Sie meinte, ich soll endlich den Vermieter anrufen. Eigentlich bin ich eher müde als genervt. Im Büro hat mein Chef nach dem Release gefragt, und ich hatte keine Antwort, weil das Deployment noch hängt.
 
@@ -37,7 +37,7 @@ Run 1 raw:
 ]}
 ```
 
-Where tällmi finds the words (UTF-16 ranges, stored as `mentions` edge evidence): Heizung 46..<53, Kim 119..<126, Lissabon 158..<166, Vermieter 219..<228, müde 262..<266. "Job" is not in the text, so `locate` drops it.
+Where tällmi finds the words (UTF-16 ranges, stored as `mentions` edge evidence): Heizung 46..<53, Kim 119..<122, Lissabon 154..<162, Vermieter 215..<224, müde 258..<262. "Job" is not in the text, so `locate` drops it.
 
 Summaries:
 

@@ -48,6 +48,7 @@ scripts/download-model.sh <id> # fetch a seed model from the terminal, verify SH
 scripts/check-network.sh       # only the downloader may go online (in the gate; --app <.app> checks a built app)
 scripts/download-eval-data.sh  # developer step: the German and English search-evaluation controls (pinned, SHA-256)
 scripts/eval-search.sh         # measure search on eval/ and the controls with the real model (see docs/research)
+scripts/space-check.sh         # space step 1: the space studies on your own concepts, this Mac only, no thought text (ADR 0017)
 npm --prefix website run dev   # the marketing site's design study at http://localhost:4173 (see website/README.md)
 git tag v0.1.0 && git push origin v0.1.0  # release: runs the gate unless main already passed it, builds, publishes a GitHub release (.github/workflows/release.yml)
 ```

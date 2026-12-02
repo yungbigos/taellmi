@@ -110,7 +110,8 @@ Decisions are locked (see section 3); we fix model choices later if real use sho
   - later, person Concepts
 - **Still open:**
   - pass the Vocabulary as contextual strings to the live preview (Phase 1)
-  - FluidAudio CTC vocabulary boosting (English-trained; needs a German test)
+  - ~~FluidAudio CTC vocabulary boosting~~: measured 2026-12-02, not worth it. It invents names on German speech and fixes only what the corrector already fixes ([research](research/2026-12-vocabulary-boosting.md))
+  - aliases: let the user say how a name is misheard (Kym → Kim), for names that don't sound alike
 
 ### Companion "tälli": capture from anywhere (requested 2026-10-19, next)
 - **Decided:**

@@ -40,3 +40,19 @@ Then open `http://localhost:8765/preview.html`. The page loads three.js 0.160.0 
 - **Motion has to mean something.** Random signals and random branches read as decoration. In v2 branches point at real links and signals follow recent activity.
 - **The timeline is most convincing when the structure grows too.** With full globes from the start, a replay only shows links appearing. Globes that are born, fill in and swell make the year visible.
 - **Reading belongs next to the picture.** Cards with your own words around a picked word, plus the full list on the right, beat both "panel only" and "cards only".
+
+## On your own concepts (step 1)
+
+```bash
+scripts/space-check.sh
+```
+
+It shows the studies on your own concepts, on this Mac only:
+
+- It reads tällmi's local index read-only. macOS asks once whether Terminal may read tällmi's data.
+- It writes **structure only** into a private temporary folder: concept names and kinds, each thought's date and the concepts it mentions, links and constellations. **No thought text.** Cards and the reading panel show which concepts each thought mentions instead of its words.
+- It opens the page at `http://127.0.0.1:8766/preview.html#v2`, reachable only from this Mac.
+- Ctrl-c stops it and deletes the folder.
+- It prints an **anonymous summary** (counts and sizes, no names) that you can paste into a conversation or an issue.
+
+`--db FILE` reads another copy of the database, for example the demo app's. `export_real.py` and `build_data.py` both build their data through `space_graph.py`, so your page and the invented one are made the same way.

@@ -10,11 +10,12 @@
 - **One view, no switcher.** ⌘4 shows every person, place, topic and feeling as a word in 3D.
 - **Constellations are globes.** Each group the graph finds is a sphere: its words sit on the surface and a dotted skin shows its outline. Each globe takes its own shade of the brand's blue, so neighbouring groups read apart. No new colours.
 - **Words are neurons.** Each word has a small glowing body. Its branches reach toward the concepts it is linked to, further the more thoughts they share. Links inside a globe run through it; links between two globes run as one bundle per pair.
-- **Zoom levels, no cap.** Far out you read the globes' names and the most-mentioned words; closer in, every word. No concept is ever dropped. The thresholds are settings.
+- **Zoom levels, no cap.** Far out you read the globes' names and the most-mentioned words; closer in, every word. No concept is ever dropped. What counts as most-mentioned is relative to your archive (its top 15%), so it works with a dozen thoughts or thousands. The thresholds are settings.
 - **Names are computed.** A constellation's name is its three strongest words ("Lea · Isar · Flaucher"): no generated title, and no renaming in this version.
 - **Click a globe's name to step inside it.** Its words surround you; esc brings you back out.
+- **Scrolling zooms toward the cursor**, like a map: the point under the pointer stays under it, so you zoom into what you're looking at. Dragging turns the view around that spot; esc goes back to the overview.
 - **Type follows the brand:** flat type on planes, sharp up close, blurred and faded far away. The view follows light and dark.
-- **Kinds show in the type, not in colour** (provisional, to be checked on real data in step 1): people in Funnel Display 600, places in Funnel Sans 600, topics in Funnel Sans 400, feelings in Funnel Sans italic. Blue only marks what you pick or point at.
+- **Kinds show in the type, not in colour** (checked on real data in step 1, 2026-12-02): people in Funnel Display 600, places in Funnel Sans 600, topics in Funnel Sans 400, feelings in Funnel Sans italic. Blue only marks what you pick or point at.
 
 ### Picking and reading
 - **Click a word:** the reading panel shows all its thoughts, a bar per month and "appears with". Its **5 newest thoughts** also open as cards around the word, in your own words (never the generated summary), with the word underlined. Click a card to find it in the panel; double-click to open it in flow.
@@ -24,6 +25,7 @@
 
 ### Time
 - **A timeline from your first thought to today.** Space opens at today and is not playing. Play replays the whole range in about 40 seconds (a setting).
+- **Long empty stretches fold away.** A stretch of more than two months without thoughts becomes a short break: the slider marks it, a replay skips past it while the date runs on, space says how many months were empty, and the month bars fold it into one cell. The two months are a setting.
 - **Replaying, the structure grows:** a globe is born with its first concept, its skin fills in dot by dot with every mention, and it swells to full size by today. A word appears on the day you first said it and grows with each mention. A link appears, glowing briefly, the first time two concepts share a thought, and each new thought fires between its concepts. Words you haven't said in a while fade (the threshold is a setting).
 - **The cards and the panel follow the date.**
 
@@ -33,7 +35,7 @@
 - **Reduce Motion** turns off the drift and the signals, and moves become cuts instead of flights.
 
 ### Data
-- **A link means two concepts came up in the same thought.** Its strength is the number of shared thoughts relative to how often each concept comes up. Each concept keeps its 8 strongest links (a setting). Links are stored as the seeded `co_occurs` edge kind, with the shared-thought count as evidence.
+- **A link means two concepts came up in the same thought.** Its strength is the number of shared thoughts relative to how often each concept comes up. Each concept keeps its 8 strongest links (a setting). In a small archive (fewer than 300 thoughts with concepts) one shared thought makes a link; from then on it takes two. Links are stored as the seeded `co_occurs` edge kind, with the shared-thought count as evidence.
 - **Constellations are found on the links** by community detection and stored as `cluster` nodes with `member_of` edges, recording the method like every derived row.
 - **A background step after `understand`** computes links, constellations and positions at `.utility` and saves them, so space opens with ready data.
 - **Stable positions.** Positions and constellations change only with **"rebuild space"** in settings → general, which says that the words move to new places. Between rebuilds, a new concept joins the constellation of the concept it shares the most thoughts with and settles on that globe. A concept without links floats on its own outside the globes until it gets some.
@@ -55,7 +57,7 @@
 ## Build steps
 Each step is one PR against main.
 
-1. **Real-data check** (#60). A script you run yourself writes your structure (concept names and kinds, monthly counts, links, constellations; no thought text) to a temporary folder outside the repo, shows it in a local, unpublished studies page, prints an anonymous summary to share, and deletes the folder afterwards. The zoom levels and the type styles are tuned on it, and the owner approves the look before step 4.
+1. **Real-data check** (#60). A script you run yourself writes your structure (concept names and kinds, monthly counts, links, constellations; no thought text) to a temporary folder outside the repo, shows it in a local, unpublished studies page, prints an anonymous summary to share, and deletes the folder afterwards. The zoom levels and the type styles are tuned on it, and the owner approves the look before step 4. Done on 2026-12-02 with a first export of 19 thoughts over 84 months: the zoom levels became relative to the archive, long empty stretches fold away, and the owner approved the look.
 2. **Background step** (#61): links, constellations and positions saved; the rebuild rules; "rebuild space" in settings → general.
 3. **Hiding a concept** (#62): the menu entry, the hidden list, and the filtering.
 4. **The Metal view** (#63): globes, words with depth blur, links, dots, camera, picking with the reading panel, zoom levels with names, stepping inside a globe. It replaces today's list and closes #43.

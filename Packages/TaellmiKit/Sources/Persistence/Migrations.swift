@@ -17,6 +17,18 @@ enum Migrations {
         migrator.registerMigration("v3_graph") { db in
             try createGraphTables(db)
         }
+        migrator.registerMigration("v4_space_positions") { db in
+            // Where each concept sits in space (ADR 0017). Kept apart from the node, because positions change
+            // only on "rebuild space" and record their own method; they go with the concept.
+            try db.create(table: "space_position") { t in
+                t.primaryKey("concept_id", .text).references("node", onDelete: .cascade)
+                t.column("x", .double).notNull()
+                t.column("y", .double).notNull()
+                t.column("z", .double).notNull()
+                t.column("method", .text).notNull()
+                t.column("created_at", .datetime)
+            }
+        }
         return migrator
     }
 

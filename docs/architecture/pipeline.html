@@ -418,6 +418,18 @@ mark::after { content: attr(data-k); font: 600 9.5px/1 var(--text); letter-spaci
       <div class="where">Pipeline/UnderstandingStep · Persistence/UnderstandingStore · Engines/FoundationModelsEngine</div>
     </div></div>
 
+    <div class="step"><div class="n">+</div><div class="body">
+      <h3>space <span class="tag">new</span> <span class="tag soft">ADR 0017</span></h3>
+      <p>After understanding, one background step (low priority, not per thought) works out space from the concepts:</p>
+      <ul>
+        <li><b>links</b>: two concepts that came up in the same thought, strength = shared thoughts / √(thoughts of each). Each concept keeps its 8 strongest, at least 0.06; under 300 thoughts with concepts one shared thought is enough, then two. Saved as <code>co_occurs</code> edges with the shared count as evidence.</li>
+        <li><b>constellations</b>: one level of Louvain on the link strengths (seed 7), saved as <code>cluster</code> nodes with <code>member_of</code> edges.</li>
+        <li><b>positions</b>: one globe per constellation, words on its surface near the words they are linked to; a concept on its own floats outside the globes. Saved in <code>space_position</code>.</li>
+      </ul>
+      <p>Only links are recomputed every time. New words settle on the globe they share the most thoughts with; nothing else moves until you press <b>rebuild space</b> in settings → general. Space is built by itself the first time there are concepts, and again while it has no constellation yet. A renamed concept keeps its place. Every number here is a seeded <code>space.*</code> setting.</p>
+      <div class="where">Domain/SpaceLinks · Constellations · SpaceLayout · SpacePlacement · Persistence/SpaceStore · Pipeline/SpaceBuilder</div>
+    </div></div>
+
     <div class="step"><div class="n">8</div><div class="body">
       <h3>what you see</h3>
       <ul>

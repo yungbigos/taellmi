@@ -68,6 +68,40 @@ public enum SettingKeys {
         searchMinSimilarity, searchRelativeSimilarityWindow, relatedThoughtsCount, exploreChangeDebounceMs,
         conceptSuggestMinCode, conceptSuggestMaxDistance,
     ]
+    /// Space (ADR 0017): which concepts are linked, how constellations are found, and how globes are laid out.
+    public enum Space {
+        /// Each concept keeps this many of its strongest links.
+        public static let linksPerConcept = "space.links_per_concept"
+        public static let linkMinStrength = "space.link_min_strength"
+        /// Below this many thoughts with concepts, `minSharedThoughtsSmall` shared thoughts make a link.
+        public static let smallArchiveThoughts = "space.small_archive_thoughts"
+        public static let minSharedThoughtsSmall = "space.min_shared_thoughts_small"
+        public static let minSharedThoughts = "space.min_shared_thoughts"
+        /// Seeds how constellations are found, so the same links give the same constellations.
+        public static let seed = "space.seed"
+        public static let constellationPasses = "space.constellation_passes"
+        /// A globe's radius: `globe_radius + globe_radius_per_word × √words`.
+        public static let globeRadius = "space.globe_radius"
+        public static let globeRadiusPerWord = "space.globe_radius_per_word"
+        public static let globeGap = "space.globe_gap"
+        public static let loneGap = "space.lone_gap"
+        public static let globePull = "space.globe_pull"
+        public static let globeGravity = "space.globe_gravity"
+        public static let centreIterations = "space.centre_iterations"
+        public static let surfaceIterations = "space.surface_iterations"
+        public static let wordSpacing = "space.word_spacing"
+        public static let linkPull = "space.link_pull"
+        /// Spots tried for a word that settles between rebuilds, and the room it keeps from the others.
+        public static let settleCandidates = "space.settle_candidates"
+        public static let settleSpacing = "space.settle_spacing"
+
+        static let all = [
+            linksPerConcept, linkMinStrength, smallArchiveThoughts, minSharedThoughtsSmall, minSharedThoughts, seed,
+            constellationPasses, globeRadius, globeRadiusPerWord, globeGap, loneGap, globePull, globeGravity,
+            centreIterations, surfaceIterations, wordSpacing, linkPull, settleCandidates, settleSpacing,
+        ]
+    }
+
     /// True once the first-launch onboarding was finished (or skipped, because the Archive already had thoughts).
     public static let onboardingCompleted = "onboarding.completed"
     /// tälli in the onboarding window, in points: big on hello, small in the corner of the other steps.
@@ -95,7 +129,7 @@ public enum SettingKeys {
             companionPreviewCharacters, onboardingCompleted, onboardingTalliHello, onboardingTalliCorner,
             onboardingTalliPeek,
             brandTokens,
-        ] + meaning + Commands.all.map(\.settingKey)
+        ] + meaning + Space.all + Commands.all.map(\.settingKey)
 }
 
 public enum SettingsError: Error, Equatable {

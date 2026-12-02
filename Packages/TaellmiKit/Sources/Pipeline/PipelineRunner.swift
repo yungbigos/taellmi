@@ -20,6 +20,8 @@ public actor PipelineRunner {
     private let vocabulary: [any VocabularySource]
     let classifier: any WordClassifier
     let understanding: UnderstandingWork?
+    /// Space after understanding (ADR 0017); optional, so builds and tests without it run.
+    private let space: SpaceBuilder?
     let now: @Sendable () -> Date
     private var isRunning = false
 
@@ -29,9 +31,11 @@ public actor PipelineRunner {
         settings: SettingsStore, pipeline: PipelineConfig,
         vocabulary: [any VocabularySource], classifier: any WordClassifier,
         understanding: UnderstandingWork? = nil,
+        space: SpaceBuilder? = nil,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.understanding = understanding
+        self.space = space
         self.vocabulary = vocabulary
         self.classifier = classifier
         self.now = now
@@ -67,6 +71,12 @@ public actor PipelineRunner {
             logger.error("Could not check passages and vectors: \(String(describing: error))")
         }
         await drainQueue()
+        // After understanding, so new concepts and links are in.
+        do {
+            try await space?.update()
+        } catch {
+            logger.error("Could not update space: \(String(describing: error))")
+        }
         // After draining, so passages that were re-created under the same id keep their vectors.
         do {
             try vectors.pruneOrphans()

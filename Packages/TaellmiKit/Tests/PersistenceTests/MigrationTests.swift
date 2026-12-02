@@ -13,6 +13,7 @@ struct MigrationTests {
         }
         for table in [
             "entry", "segment", "job", "provider", "model", "assignment", "prompt", "pipeline_step", "setting",
+            "space_position",
         ] {
             #expect(tables.contains(table), "missing table \(table)")
         }

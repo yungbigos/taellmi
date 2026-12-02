@@ -65,3 +65,4 @@ AppComposition ──► everything (wires concrete engines into protocols)
 - **Config** lives in the SQLite database: models, providers, role assignments, prompts, pipeline steps and settings. See [config.md](config.md).
 - **Entries** (audio + text) are folders on disk. The database indexes them. See [ADR 0004](../decisions/0004-entries-as-files.md).
 - **Derived data** lives in the database and always records the model and prompt version that produced it.
+- **Space** (ADR 0017) is derived too: links are `co_occurs` edges, constellations `cluster` nodes with `member_of` edges, and each concept's position a row in `space_position`, deleted with the concept. `Pipeline/SpaceBuilder` keeps it current after understanding; positions change only on "rebuild space".

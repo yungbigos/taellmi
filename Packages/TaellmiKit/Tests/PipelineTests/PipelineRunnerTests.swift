@@ -26,6 +26,8 @@ struct PipelineRunnerTests {
         let clock = ManualDate()
         let model: ModelConfig
         let understandings: UnderstandingStore
+        let spaceStore: SpaceStore
+        let space: SpaceBuilder
 
         init(
             fake: FakeTranscriber = FakeTranscriber(), embedder: FakeEmbedder = FakeEmbedder(),
@@ -44,6 +46,8 @@ struct PipelineRunnerTests {
             model = try seedFakeTranscription(
                 database, modelsRoot: models.url, languageModel: languageModel != nil)
             understandings = UnderstandingStore(database: database)
+            spaceStore = SpaceStore(database: database)
+            space = SpaceBuilder(store: spaceStore, settings: SettingsStore(database: database))
             let installation = ModelInstallation(root: models.url)
             let engines = EngineCache(
                 factories: ["fake_engine": { _, _ in fake }], embedders: ["fake_embedder": { _, _ in embedder }],
@@ -63,6 +67,7 @@ struct PipelineRunnerTests {
                 understanding: languageModel.map { [understandings, database] in
                     UnderstandingWork(store: understandings, prompts: PromptStore(database: database), models: $0)
                 },
+                space: space,
                 now: { [clock] in clock.now() })
         }
 

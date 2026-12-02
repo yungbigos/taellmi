@@ -40,6 +40,8 @@ public final class AppEnvironment {
     public let hotkeyStore: any HotkeyStore
     public let exploreHotkeyStore: any HotkeyStore
     public let exploreModel: ExploreViewModel
+    /// "rebuild space" in settings → general.
+    public let spaceModel: SpaceSettingsModel
     public let settings: SettingsStore
     /// The configured global hotkey; read once at start.
     public private(set) var hotkey: Hotkey?
@@ -155,6 +157,8 @@ public final class AppEnvironment {
             // If the setting cannot be read, unload right away: the resource-safe choice.
             idleUnload: { (try? settings.number(SettingKeys.idleUnloadSeconds)).map { .seconds($0) } ?? .zero })
         let languageModelProvider = LanguageModels(factories: languageModels)
+        let space = SpaceBuilder(store: SpaceStore(database: database), settings: settings)
+        spaceModel = SpaceSettingsModel(rebuilder: LiveSpaceRebuild(builder: space))
         let resolver = ModelResolver(
             database: database,
             registeredEngines: engines.registeredEngines.union(livePreviews.keys).union(languageModels.keys),
@@ -179,7 +183,8 @@ public final class AppEnvironment {
                     curation: { [storage] in
                         (try? CurationStore(storage: storage).conceptCuration()) ?? ConceptCuration()
                     }
-                ))
+                ),
+            space: space)
         let kick = PipelineKick(runner: runner)
         pipelineKick = kick
         // A model just arrived: thoughts waiting for one are tried now, not after `pipeline.wait_for_model_s`.

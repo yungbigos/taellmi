@@ -46,7 +46,9 @@ public protocol WordClassifier: Sendable {
 }
 
 /// Corrects names in a new Text towards the Vocabulary, using German sound codes plus guards
-/// against false corrections ("ich bin" never becomes "ich Ben").
+/// against false corrections ("ich bin" never becomes "ich Ben"). A German r after a vowel is often
+/// only a vowel sound, so speech models hear "Kalin" as "Karlene"; heard words are also compared with that r
+/// left out. Terms keep theirs, so "Mac" never becomes "Marc".
 public struct VocabularyCorrector: Sendable {
     public struct Result: Sendable, Equatable {
         public var text: String
@@ -64,6 +66,7 @@ public struct VocabularyCorrector: Sendable {
     public init(terms: [VocabularyTerm], minSimilarityForNames: Double, minSimilarityOtherWords: Double) {
         let words = Set(terms.flatMap { $0.text.split(whereSeparator: \.isWhitespace).map(String.init) })
         self.terms = words
+        // Terms keep their r: the speech model adds an r that wasn't said, it never drops one.
         termsByCode = Dictionary(grouping: words, by: KoelnerPhonetik.code).mapValues(Set.init)
         self.minSimilarityForNames = minSimilarityForNames
         self.minSimilarityOtherWords = minSimilarityOtherWords
@@ -76,18 +79,42 @@ public struct VocabularyCorrector: Sendable {
         for word in classifier.classify(text) where word.isContentWord || word.isPersonalName {
             let original = String(text[word.range])
             guard let first = original.first, first.isUppercase, !terms.contains(original) else { continue }
-            let code = KoelnerPhonetik.code(original)
-            guard !code.isEmpty, let candidates = termsByCode[code], candidates.count == 1,
-                let term = candidates.first
-            else { continue }
+            let candidates = Self.codes(original).reduce(into: Set<String>()) { found, code in
+                found.formUnion(termsByCode[code] ?? [])
+            }
+            guard candidates.count == 1, let term = candidates.first else { continue }
             let threshold = word.isPersonalName ? minSimilarityForNames : minSimilarityOtherWords
-            guard Self.similarity(original, term) >= threshold else { continue }
+            let similarity = max(
+                Self.similarity(original, term), Self.similarity(Self.withoutVowelR(original), term))
+            guard similarity >= threshold else { continue }
             replacements.append((word.range, term))
             corrections.append(VocabularyCorrection(from: original, to: term))
         }
         var corrected = text
         for (range, term) in replacements.reversed() { corrected.replaceSubrange(range, with: term) }
         return Result(text: corrected, corrections: corrections)
+    }
+
+    /// A heard word's sound codes: as written, and with any vowel-sounding r left out.
+    static func codes(_ word: String) -> Set<String> {
+        Set([KoelnerPhonetik.code(word), KoelnerPhonetik.code(withoutVowelR(word))].filter { !$0.isEmpty })
+    }
+
+    /// The word without an r that follows a vowel and comes before a consonant or the end ("Karlene" → "Kalene",
+    /// "Peter" → "Pete"). An r before a vowel is a real consonant and stays ("Maria").
+    static func withoutVowelR(_ word: String) -> String {
+        let vowels = Set("aeiouäöüy")
+        let letters = Array(word)
+        var kept: [Character] = []
+        for (index, letter) in letters.enumerated() {
+            let previous = index > 0 ? Character(letters[index - 1].lowercased()) : nil
+            let next = index + 1 < letters.count ? Character(letters[index + 1].lowercased()) : nil
+            let isVowelR =
+                letter.lowercased() == "r" && previous.map(vowels.contains) == true
+                && next.map { !vowels.contains($0) } != false
+            if !isVowelR { kept.append(letter) }
+        }
+        return String(kept)
     }
 
     /// 1 − (optimal string alignment distance ÷ longer length), case-insensitive.

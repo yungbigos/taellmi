@@ -13,7 +13,7 @@ struct ThoughtBlockRow: View {
             entry: entry, isCurrentMatch: model.currentMatch == entry.id,
             isRelated: model.isRelated(entry.id),
             highlights: { text in model.highlights(in: text, entryID: entry.id) },
-            meaning: model.meanings[entry.id], kinds: model.conceptKinds,
+            meaning: model.meaning(for: entry.id), kinds: model.conceptKinds,
             openConcept: { id in Task { await model.openConcept(id) } },
             reveal: { id in Task { await model.reveal(id) } },
             saveSummary: { text in Task { await model.saveSummary(text, for: entry.id) } },
@@ -27,7 +27,8 @@ struct ThoughtBlockRow: View {
                         model: model,
                         concept: ConceptSummary(id: concept.id, kind: concept.kind, name: concept.name, thoughtCount: 0)
                     ))
-            }
+            },
+            heard: model.capture?.heardText(for: entry.id)
         ) { text in
             await model.saveFlowText(id: entry.id, text: text)
         }

@@ -252,6 +252,10 @@ struct RecordingSection: View {
                                 .monospacedDigit().brandForeground(.quiet)
                         }
                     }
+                    if detail.segments.isEmpty, ThoughtMeta.waitingLine(source: .voice, text: detail.entry.text) != nil
+                    {
+                        TranscribingLabel()
+                    }
                     VStack(alignment: .leading, spacing: brand.space(.s)) {
                         ForEach(Array(detail.segments.enumerated()), id: \.offset) { _, segment in
                             Button {

@@ -53,6 +53,12 @@ public actor FakeLibrary: ExploreLibrary {
         publish()
     }
 
+    /// Simulates the pipeline writing a spoken thought's first text; announced like any Archive change.
+    public func transcribe(_ id: String, text: String) {
+        if let index = entries.firstIndex(where: { $0.id == id }) { entries[index].text = text }
+        publish()
+    }
+
     /// `mentions`: which thoughts name each concept, for stack's concept groups.
     public func setConcepts(
         _ concepts: [ConceptSummary], details: [ConceptDetail] = [], mentions: [String: [String]] = [:]

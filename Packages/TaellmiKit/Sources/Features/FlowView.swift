@@ -6,7 +6,6 @@ import SwiftUI
 /// between them.
 struct FlowView: View {
     @Bindable var model: ExploreViewModel
-    @Environment(\.calendar) private var calendar
     @Environment(\.brand) private var brand
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -16,7 +15,7 @@ struct FlowView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
-                ForEach(FlowSections.group(model.flowEntries, calendar: calendar)) { section in
+                ForEach(model.flowSections) { section in
                     Text(section.day, format: .dateTime.weekday(.wide).day().month(.wide).year())
                         .brandFont("display.heading")
                         .padding(.top, 24)

@@ -2,11 +2,12 @@ import AppKit
 import Domain
 import SwiftUI
 
-/// The Settings window: General (tälli's shortcut, writing style) and Vocabulary.
+/// The Settings window: General (tälli's shortcut, writing style, space) and Vocabulary.
 public struct SettingsView: View {
     var hotkey: HotkeySettingsViewModel
     var exploreHotkey: HotkeySettingsViewModel
     var appearance: AppearanceViewModel
+    var space: SpaceSettingsModel
     var vocabulary: VocabularyViewModel
     var commandShortcuts: [(Command, HotkeySettingsViewModel)]
     var privacy: PrivacyViewModel
@@ -15,9 +16,11 @@ public struct SettingsView: View {
 
     public init(
         hotkey: HotkeySettingsViewModel, exploreHotkey: HotkeySettingsViewModel, appearance: AppearanceViewModel,
-        vocabulary: VocabularyViewModel, commandShortcuts: [(Command, HotkeySettingsViewModel)],
-        privacy: PrivacyViewModel, openAtLogin: OpenAtLoginModel, showRecoveryKey: @escaping () -> Void
+        space: SpaceSettingsModel, vocabulary: VocabularyViewModel,
+        commandShortcuts: [(Command, HotkeySettingsViewModel)], privacy: PrivacyViewModel,
+        openAtLogin: OpenAtLoginModel, showRecoveryKey: @escaping () -> Void
     ) {
+        self.space = space
         self.privacy = privacy
         self.openAtLogin = openAtLogin
         self.showRecoveryKey = showRecoveryKey
@@ -31,7 +34,8 @@ public struct SettingsView: View {
     public var body: some View {
         TabView {
             GeneralSettingsView(
-                hotkey: hotkey, exploreHotkey: exploreHotkey, appearance: appearance, openAtLogin: openAtLogin
+                hotkey: hotkey, exploreHotkey: exploreHotkey, appearance: appearance, space: space,
+                openAtLogin: openAtLogin
             )
             .tabItem { Label("general", systemImage: "gearshape") }
             VocabularySettingsView(model: vocabulary)
@@ -50,6 +54,7 @@ struct GeneralSettingsView: View {
     @Bindable var hotkey: HotkeySettingsViewModel
     @Bindable var exploreHotkey: HotkeySettingsViewModel
     var appearance: AppearanceViewModel
+    var space: SpaceSettingsModel
     var openAtLogin: OpenAtLoginModel
 
     var body: some View {
@@ -93,16 +98,50 @@ struct GeneralSettingsView: View {
                 }
                 .pickerStyle(.segmented)
             }
+            SpaceSettingsSection(model: space)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .frame(width: 460, height: 400)
+        .frame(width: 460, height: 500)
         .task {
             await hotkey.load()
             await exploreHotkey.load()
             openAtLogin.load()
         }
         .shortcutConflictAlert(hotkey)
+    }
+}
+
+/// Space (⌘4): rebuilding moves the words to new places, so it only happens when you ask.
+struct SpaceSettingsSection: View {
+    var model: SpaceSettingsModel
+
+    var body: some View {
+        Section {
+            HStack {
+                Button("rebuild space") { Task { await model.rebuild() } }
+                    .disabled(model.isRebuilding)
+                Spacer()
+                switch model.state {
+                case .idle:
+                    EmptyView()
+                case .rebuilding(let progress):
+                    ProgressView(value: progress)
+                        .frame(maxWidth: 160)
+                        .accessibilityLabel("rebuilding space")
+                case .rebuilt:
+                    Text("rebuilt.")
+                        .foregroundStyle(.secondary)
+                case .failed:
+                    Label("couldn't rebuild space. try again.", systemImage: "exclamationmark.triangle.fill")
+                        .brandStatus(.warning)
+                }
+            }
+        } header: {
+            Text("space")
+        } footer: {
+            Text("the words move to new places.")
+        }
     }
 }
 

@@ -36,7 +36,7 @@
 - **A link means two concepts came up in the same thought.** Its strength is the number of shared thoughts relative to how often each concept comes up. Each concept keeps its 8 strongest links (a setting). Links are stored as the seeded `co_occurs` edge kind, with the shared-thought count as evidence.
 - **Constellations are found on the links** by community detection and stored as `cluster` nodes with `member_of` edges, recording the method like every derived row.
 - **A background step after `understand`** computes links, constellations and positions at `.utility` and saves them, so space opens with ready data.
-- **Stable positions.** Positions and constellations change only with **"rebuild space"** in settings → general, which says that the words move to new places. Between rebuilds, a new concept joins the constellation of the concept it shares the most thoughts with and settles on that globe. A concept without links floats on its own outside the globes until it gets some.
+- **Stable positions.** Positions and constellations change only with **"rebuild space"** in settings → general, which says that the words move to new places. Between rebuilds, a new concept joins the constellation of the concept it shares the most thoughts with and settles on that globe. A concept without links floats on its own outside the globes until it gets some. Space is built by itself only the first time there are concepts, and again while it has no constellation yet.
 - Everything derived can be rebuilt from the Archive. Hides survive a rebuild because they live in `curation.json`.
 - Every tunable number (zoom thresholds, replay length, the quiet and recency windows, links per concept, globe sizes) is a setting in the seed JSON.
 

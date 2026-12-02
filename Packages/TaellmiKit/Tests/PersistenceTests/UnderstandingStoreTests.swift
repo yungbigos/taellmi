@@ -11,8 +11,8 @@ struct UnderstandingStoreTests {
         let fragments: FragmentStore
         let store: UnderstandingStore
 
-        init() throws {
-            let database = try makeSeededDatabase()
+        init(database: AppDatabase? = nil) throws {
+            let database = try database ?? makeSeededDatabase()
             index = EntryIndex(database: database)
             fragments = FragmentStore(database: database)
             store = UnderstandingStore(database: database)

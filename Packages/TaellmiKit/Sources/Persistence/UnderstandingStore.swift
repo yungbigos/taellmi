@@ -190,6 +190,8 @@ public struct UnderstandingStore: Sendable {
             var current: [String: Evidence] = [:]
             var labels: [String: ConceptName] = [:]
             var wanted: [String: Wanted] = [:]
+            // Which concepts each wanted concept is made from, so a rename can keep its place in space.
+            var sources: [String: Set<String>] = [:]
             for row in rows {
                 let fragment: String = row["from_id"]
                 let concept = ConceptName(kind: row["kind"], name: row["label"])
@@ -198,7 +200,9 @@ public struct UnderstandingStore: Sendable {
                 labels[row["to_id"]] = concept
                 for (range, origin) in zip(evidence.ranges, evidence.origins) {
                     let target = curation.resolve(origin)
-                    let key = fragment + "\u{1}" + Self.conceptID(kind: target.kind, name: target.name)
+                    let targetID = Self.conceptID(kind: target.kind, name: target.name)
+                    sources[targetID, default: []].insert(row["to_id"])
+                    let key = fragment + "\u{1}" + targetID
                     var entry =
                         wanted[key] ?? Wanted(target: target, modelID: row["model_id"], promptRef: row["prompt_ref"])
                     if !zip(entry.evidence.ranges, entry.evidence.origins).contains(where: { $0.0 == range }) {
@@ -242,6 +246,11 @@ public struct UnderstandingStore: Sendable {
                         GraphKinds.mentions, fragment, Self.conceptID(kind: entry.target.kind, name: entry.target.name),
                         try Self.encode(entry.evidence), Self.method, entry.modelID, entry.promptRef, now,
                     ])
+            }
+            // A concept that is only renamed or given another kind stays where it was in space (ADR 0017).
+            for (id, from) in sources where labels[id] == nil && from.count == 1 {
+                guard let old = from.first, old != id, wantedLabels[old] == nil else { continue }
+                try SpaceStore.carryPlace(from: old, to: id, db)
             }
             try Self.pruneConcepts(db)
         }

@@ -282,7 +282,7 @@ A thought exists in space, in time and in a flow.
 
 | Tab | Holds |
 |---|---|
-| general | appearance, menu bar icon |
+| general | appearance, menu bar icon, space ("rebuild space") |
 | tälli | hotkey, invitations, look |
 | spellings | names, use contacts |
 | shortcuts | every command's shortcut |

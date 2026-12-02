@@ -35,7 +35,8 @@ struct TaellmiApp: App {
             {
                 SettingsView(
                     hotkey: hotkey, exploreHotkey: exploreHotkey, appearance: environment.appearanceModel,
-                    vocabulary: environment.vocabularyModel, commandShortcuts: controller.commandShortcutSettings,
+                    space: environment.spaceModel, vocabulary: environment.vocabularyModel,
+                    commandShortcuts: controller.commandShortcutSettings,
                     privacy: privacy, openAtLogin: controller.openAtLogin,
                     showRecoveryKey: { controller.showRecoveryKey() }
                 )

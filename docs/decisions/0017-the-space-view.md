@@ -1,7 +1,7 @@
 # 0017 — The space view: your concepts as globes in 3D
 
 - **Status:** accepted (2026-12-02). Builds on ADR 0005 (typed graph), ADR 0006 (no slop) and ADR 0012 (concepts). Replaces RealityKit as the plan for space in [plan.md](../plan.md) section 5a.
-- **Issues:** #43 (concepts overview), #5 (design prototypes), #6 (mind palace). The build steps are listed at the end.
+- **Issues:** #43 (concepts overview), #5 (design prototypes), #6 (mind palace); the build steps are #60 to #67, listed at the end.
 - **Studies:** [docs/research/2026-10-space-studies](../research/2026-10-space-studies/README.md). The study **space v2** is this decision as a picture.
 
 ## Decision
@@ -55,14 +55,14 @@
 ## Build steps
 Each step is one PR against main.
 
-1. **Real-data check.** A script you run yourself writes your structure (concept names and kinds, monthly counts, links, constellations; no thought text) to a temporary folder outside the repo, shows it in a local, unpublished studies page, prints an anonymous summary to share, and deletes the folder afterwards. The zoom levels and the type styles are tuned on it, and the owner approves the look before step 4.
-2. **Background step:** links, constellations and positions saved; the rebuild rules; "rebuild space" in settings → general.
-3. **Hiding a concept:** the menu entry, the hidden list, and the filtering.
-4. **The Metal view:** globes, words with depth blur, links, dots, camera, picking with the reading panel, zoom levels with names, stepping inside a globe. It replaces today's list and closes #43.
-5. **Neurons and signals:** branches from real links, signals from recent activity and new thoughts, the pause rules.
-6. **Timeline:** slider, play, and the growing globes.
-7. **Cards and the path.**
-8. **VoiceOver and keyboard.**
+1. **Real-data check** (#60). A script you run yourself writes your structure (concept names and kinds, monthly counts, links, constellations; no thought text) to a temporary folder outside the repo, shows it in a local, unpublished studies page, prints an anonymous summary to share, and deletes the folder afterwards. The zoom levels and the type styles are tuned on it, and the owner approves the look before step 4.
+2. **Background step** (#61): links, constellations and positions saved; the rebuild rules; "rebuild space" in settings → general.
+3. **Hiding a concept** (#62): the menu entry, the hidden list, and the filtering.
+4. **The Metal view** (#63): globes, words with depth blur, links, dots, camera, picking with the reading panel, zoom levels with names, stepping inside a globe. It replaces today's list and closes #43.
+5. **Neurons and signals** (#64): branches from real links, signals from recent activity and new thoughts, the pause rules.
+6. **Timeline** (#65): slider, play, and the growing globes.
+7. **Cards and the path** (#66).
+8. **VoiceOver and keyboard** (#67).
 
 Steps 2 and 3 don't need step 1. Step 4 waits for its approval.
 

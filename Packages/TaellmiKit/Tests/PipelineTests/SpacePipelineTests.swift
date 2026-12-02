@@ -164,6 +164,23 @@ struct SpacePipelineTests {
         await #expect(throws: SettingsError.self) { try await harness.space.update() }
     }
 
+    @Test("when the settings allow no constellation, words on their own aren't moved by every new thought")
+    func noGlobePossible() async throws {
+        let harness = try Harness(languageModel: model)
+        try ConfigEditor(database: harness.database).setSetting(
+            SettingKeys.Space.constellationPasses, to: .number(0))
+        try think(harness, "Mit Kim und Lea an der Isar gebadet.")
+        await harness.runUntilSettled()
+        let before = try harness.spaceStore.map()
+        #expect(before.globes.isEmpty)
+
+        try think(harness, "Paul kam mit Lea zum Flaucher.")
+        await harness.runUntilSettled()
+
+        let after = try harness.spaceStore.map()
+        for (concept, place) in before.positions { #expect(after.positions[concept] == place) }
+    }
+
     @Test("without any concepts, space stays empty")
     func empty() async throws {
         let harness = try Harness()

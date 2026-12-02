@@ -214,6 +214,29 @@ struct SpaceStoreTests {
         #expect(map.positions[lea] == nil)
     }
 
+    @Test("undoing a merge hands the merged concept's place to neither half: both settle anew")
+    func splitSettlesAnew() throws {
+        let database = try makeSeededDatabase()
+        let h = try Harness(database: database)
+        let store = SpaceStore(database: database)
+        try h.add("a", ["Mit Kym."])
+        try h.add("b", ["Kimm kommt."])
+        try h.understand("a", summary: nil, [mention("person", "Kym", 4..<7)])
+        try h.understand("b", summary: nil, [mention("person", "Kimm", 0..<4)])
+        var merged = ConceptCuration()
+        merged.merge(
+            [ConceptName(kind: "person", name: "Kym"), ConceptName(kind: "person", name: "Kimm")],
+            into: ConceptName(kind: "person", name: "Sam"))
+        try h.store.apply(merged)
+        let sam = UnderstandingStore.conceptID(kind: "person", name: "Sam")
+        try store.replaceMap(
+            SpaceMap(positions: [sam: SIMD3(8, 0, 0)]), constellations: "m", layout: "g", now: sampleDate)
+
+        try h.store.apply(ConceptCuration())
+
+        #expect(try store.map().positions.isEmpty)
+    }
+
     @Test("the fingerprint of the mentions changes when what a thought mentions changes")
     func fingerprint() throws {
         let (h, store, _) = try twoThoughts()

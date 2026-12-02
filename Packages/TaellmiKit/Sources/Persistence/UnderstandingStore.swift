@@ -247,9 +247,12 @@ public struct UnderstandingStore: Sendable {
                         try Self.encode(entry.evidence), Self.method, entry.modelID, entry.promptRef, now,
                     ])
             }
-            // A concept that is only renamed or given another kind stays where it was in space (ADR 0017).
-            for (id, from) in sources where labels[id] == nil && from.count == 1 {
-                guard let old = from.first, old != id, wantedLabels[old] == nil else { continue }
+            // A concept that is only renamed or given another kind stays where it was in space (ADR 0017). When
+            // one concept becomes several (a merge undone), no half has a better claim: they all settle anew.
+            let renames = sources.filter { labels[$0.key] == nil && $0.value.count == 1 }
+            let heirs = Dictionary(grouping: renames.keys) { renames[$0]?.first ?? "" }
+            for (old, new) in heirs where new.count == 1 && wantedLabels[old] == nil {
+                guard let id = new.first, id != old else { continue }
                 try SpaceStore.carryPlace(from: old, to: id, db)
             }
             try Self.pruneConcepts(db)

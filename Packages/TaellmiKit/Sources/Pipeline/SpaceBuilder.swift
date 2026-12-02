@@ -17,6 +17,11 @@ public actor SpaceBuilder {
     private var lastSeen: Seen?
     /// Builds under way; an update waits for none of them.
     private var builds = 0
+    /// Counts builds started; only the newest one saves, so an older one finishing later can't win.
+    private var lastBuild = 0
+    /// Rules under which a build with links still gave no constellation (say, no passes allowed): no use
+    /// building again for every new thought, which would only move the floating words around.
+    private var globelessRules: SpaceRules?
 
     public init(store: SpaceStore, settings: SettingsStore, now: @escaping @Sendable () -> Date = Date.init) {
         self.store = store
@@ -32,8 +37,13 @@ public actor SpaceBuilder {
         guard seen != lastSeen else { return }
         let (counts, links) = try saveLinks(rules)
         var map = try store.map()
-        if map.positions.isEmpty || (map.globes.isEmpty && !links.isEmpty) {
-            if !counts.isEmpty { try await build(counts: counts, links: links, rules: rules) { _ in } }
+        if map.positions.isEmpty || (map.globes.isEmpty && !links.isEmpty && globelessRules != rules) {
+            if !counts.isEmpty,
+                let built = try await build(counts: counts, links: links, rules: rules, progress: { _ in }),
+                built.globes.isEmpty, !links.isEmpty
+            {
+                globelessRules = rules
+            }
         } else {
             let settled = SpacePlacement.settle(&map, thoughtCounts: counts, links: links, rule: rules.layout)
             try store.save(settled: settled, now: now())
@@ -52,7 +62,7 @@ public actor SpaceBuilder {
         let fingerprint = try store.mentionsFingerprint()
         let (counts, links) = try saveLinks(rules)
         progress(0.1)
-        try await build(counts: counts, links: links, rules: rules) { progress(0.1 + 0.9 * $0) }
+        _ = try await build(counts: counts, links: links, rules: rules) { progress(0.1 + 0.9 * $0) }
         lastSeen = Seen(fingerprint: fingerprint, rules: rules)
         progress(1)
     }
@@ -65,19 +75,25 @@ public actor SpaceBuilder {
         return (SpaceLinks.thoughtCounts(thoughts), links)
     }
 
+    /// - Returns: the map it saved, or nil when a newer build started meanwhile and saves instead.
+    @discardableResult
     private func build(
         counts: [String: Int], links: [SpaceLink], rules: SpaceRules, progress: @escaping @Sendable (Double) -> Void
-    ) async throws {
+    ) async throws -> SpaceMap? {
         builds += 1
         defer { builds -= 1 }
+        lastBuild += 1
+        let mine = lastBuild
         let (map, settled) = await Task.detached(priority: .utility) {
             Self.compute(counts: counts, links: links, rules: rules, progress: progress)
         }.value
+        guard mine == lastBuild else { return nil }
         try store.replaceMap(
             map, constellations: rules.constellations.method, layout: rules.layout.method, settled: settled,
             now: now())
         progress(1)
         logger.info("Space built: \(map.globes.count) constellations, \(map.positions.count) words")
+        return map
     }
 
     private static func compute(

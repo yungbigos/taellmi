@@ -88,7 +88,11 @@ h1{font-family:var(--display);font-weight:600;font-size:26px;line-height:1.05;le
 .scrub{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 70px);
   display:flex;gap:var(--m);align-items:center;padding:5px 14px 5px 5px;border-radius:999px;width:min(560px,calc(100% - 32px))}
 .scrub button{border:0;border-radius:999px;padding:5px 14px;background:var(--ink);color:var(--paper);cursor:pointer;font-weight:500}
-.scrub input{flex:1;min-width:0;accent-color:var(--blue)}
+.scrub .track{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.scrub input{width:100%;min-width:0;accent-color:var(--blue)}
+.breaks{position:absolute;inset:0;pointer-events:none}
+.breaks span{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:10px;line-height:1;padding:0 2px;border-radius:4px;background:var(--paper);color:var(--quiet)}
+.months .gap{background:none;text-align:center;color:var(--quiet)}
 .scrub output{font-variant-numeric:tabular-nums;font-size:12px;color:var(--quiet);min-width:84px;text-align:right}
 
 /* thoughts you picked: a reading surface, never glass under your words */
@@ -177,7 +181,7 @@ h1{font-family:var(--display);font-weight:600;font-size:26px;line-height:1.05;le
 
   <div class="scrub glass" id="scrub" hidden>
     <button id="play" type="button">play</button>
-    <input id="when" type="range" min="0" max="1000" value="1000" aria-label="date">
+    <div class="track"><input id="when" type="range" min="0" max="1000" value="1000" aria-label="date"><div class="breaks" id="breaks" aria-hidden="true"></div></div>
     <output id="whenLabel" for="when"></output>
   </div>
 
@@ -381,6 +385,7 @@ function dirty(o, ...names){ for (const n of names) o.g.attributes[n].needsUpdat
 const nMax = Math.max(...N.map(n => n.n));
 const heightFor = n => 1.15 + 2.7 * Math.sqrt(n / nMax);           // world height of a word's plane
 const H0 = N.map(n => heightFor(n.n));
+const LODSCALE = (() => { const c = N.map(n => n.n).sort((a, b) => b - a); return Math.max(2, c[Math.floor(c.length * .15)] || 1) / 45; })();
 const NB = N.map(n => n.nb.map(([j, w]) => ({j, w})));
 const edgeOf = new Map(); E.forEach(([a, b], k) => { edgeOf.set(a + ':' + b, k); edgeOf.set(b + ':' + a, k); });
 const degree = new Float32Array(N.length); for (const [a, b, , s] of E){ degree[a] += s; degree[b] += s; }
@@ -390,7 +395,35 @@ function thoughtTime(t){
   const m = (+t.d.slice(0, 4) - MONTHS[0].y) * 12 + (+t.d.slice(5, 7) - 1) - MONTHS[0].m;
   return m + (+t.d.slice(8, 10) - 1) / 31 + (+t.d.slice(11, 13)) / 744;
 }
-const tTime = T.map(thoughtTime);                                   // months since the start, 0 … 12
+const tTime = T.map(thoughtTime);
+const FOLD_GAP = 2, FOLD_BREAK = .4;                                   // months; a setting in the app
+const FOLD = (() => {
+  const ts = [...tTime].sort((a, b) => a - b), segs = [];
+  let start = 0, f = 0, prev = ts.length ? ts[0] : 0;
+  for (const t of ts){ if (t - prev > FOLD_GAP){ segs.push([start, prev + .5, f]); f += prev + .5 - start + FOLD_BREAK; start = t - .5; } prev = t; }
+  segs.push([start, SPAN, f]); f += SPAN - start;
+  return {segs, total: f};
+})();
+function toCal(F){                                                      // folded timeline → calendar months
+  const s = FOLD.segs;
+  for (let k = 0; k < s.length; k++){
+    const [a, b, fa] = s[k];
+    if (F < fa){ const [pa, pb, pfa] = s[k - 1], pfb = pfa + pb - pa; return pb + (a - pb) * (F - pfb) / (fa - pfb); }
+    if (F <= fa + b - a) return a + F - fa;
+  }
+  return SPAN;
+}
+function toFold(C){                                                     // calendar months → folded timeline
+  const s = FOLD.segs;
+  for (let k = 0; k < s.length; k++){
+    const [a, b, fa] = s[k];
+    if (C < a){ const [pa, pb, pfa] = s[k - 1], pfb = pfa + pb - pa; return pfb + (fa - pfb) * (C - pb) / (a - pb); }
+    if (C <= b) return fa + C - a;
+  }
+  return FOLD.total;
+}
+function gapAt(C){ const s = FOLD.segs; for (let k = 1; k < s.length; k++) if (C > s[k - 1][1] && C < s[k][0]) return s[k][0] - s[k - 1][1]; return 0; }
+const ACTIVE = FOLD.total;                                              // the span that has thoughts in it                                   // months since the start, 0 … 12
 const nodeTimes = N.map(() => []); T.forEach((t, k) => t.c.forEach(i => nodeTimes[i].push(tTime[k])));
 const edgeFirst = new Float32Array(E.length).fill(99), edgeTimes = E.map(() => []);
 T.forEach((t, ti) => { for (let x = 0; x < t.c.length; x++) for (let y = x + 1; y < t.c.length; y++){
@@ -1029,9 +1062,13 @@ $('find').addEventListener('keydown', e => {
 // growth: play and scrub the year
 function togglePlay(){ if (S.gt >= END){ S.gt = 0; S.gtPrev = 0; growthCursor = 0; } S.playing = !S.playing; syncScrub(); if (!S.playing) refreshPicked(); }
 $('play').addEventListener('click', togglePlay);
-$('when').addEventListener('input', e => { S.playing = false; S.gt = +e.target.value / 1000 * SPAN; S.gtPrev = S.gt; growthCursor = countUpTo(tTime, S.gt); syncScrub(); refreshPicked(); });
+$('when').addEventListener('input', e => { S.playing = false; S.gt = toCal(+e.target.value / 1000 * FOLD.total); S.gtPrev = S.gt; growthCursor = countUpTo(tTime, S.gt); syncScrub(); refreshPicked(); });
+function drawBreaks(){
+  $('breaks').innerHTML = FOLD.segs.slice(1).map(([a, , fa], k) => { const [, pb] = FOLD.segs[k];
+    return `<span style="left:${(fa - FOLD_BREAK / 2) / FOLD.total * 100}%" title="${Math.round(a - pb)} months without thoughts">⋯</span>`; }).join('');
+}
 function dateAt(gt){ const m = clamp(Math.floor(gt), 0, SPAN - 1), d = Math.min(30, Math.floor((gt - m) * 31) + 1); return `${d} ${MONTH_NAMES[MONTHS[m].m].slice(0, 3)} ${MONTHS[m].y}`; }
-function syncScrub(){ $('play').textContent = S.playing ? 'pause' : 'play'; $('when').value = Math.round(S.gt / SPAN * 1000); $('whenLabel').textContent = dateAt(S.gt); }
+function syncScrub(){ $('play').textContent = S.playing ? 'pause' : 'play'; $('when').value = Math.round(toFold(S.gt) / FOLD.total * 1000); $('whenLabel').textContent = dateAt(S.gt); }
 
 // the one loud thing
 let momentText = '';
@@ -1041,7 +1078,8 @@ function updateMoment(){
   if (timed() && (S.playing || S.gt < END)){
     const m = clamp(Math.floor(S.gt), 0, SPAN - 1); big = `${MONTH_NAMES[MONTHS[m].m]} ${MONTHS[m].y}`;
     const nc = N.filter((n, i) => countUpTo(nodeTimes[i], S.gt) > 0).length, nl = [...edgeFirst].filter(x => x <= S.gt).length;
-    small = `${nc} concepts · ${nl} links so far`;
+    const gap = gapAt(S.gt);
+    small = gap ? `${Math.round(gap)} months without thoughts` : `${nc} concepts · ${nl} links so far`;
   } else if ((S.mode === 'globes' || S.mode === 'v2') && insideGlobe() >= 0){ big = G[insideGlobe()].name; small = 'inside'; }
   else if (S.mode === 'hemispheres' && focus >= 0){ big = SIDE[focus] < 0 ? 'who and where' : 'what and how'; small = N[focus].name; }
   else if (focus >= 0){ big = G[N[focus].g].name; small = 'constellation'; }
@@ -1068,6 +1106,15 @@ function highlight(t, on){
   let out = '', pos = 0;
   for (const [s, e, ci] of mentionRanges(t)){ out += esc(t.t.slice(pos, s)) + `<span class="cw${on.has(ci) ? ' on' : ''}" data-i="${ci}">${esc(t.t.slice(s, e))}</span>`; pos = e; }
   return out + esc(t.t.slice(pos));
+}
+const monthHas = (() => { const h = new Array(SPAN).fill(0); tTime.forEach(t => h[clamp(Math.floor(t), 0, SPAN - 1)]++); return h; })();
+function monthColumns(){                                               // months with thoughts, and one cell per long empty stretch
+  const cols = []; let m = 0;
+  while (m < SPAN){
+    if (!monthHas[m]){ let e = m; while (e < SPAN && !monthHas[e]) e++; if (e - m > FOLD_GAP){ cols.push({gap: e - m}); m = e; continue; } }
+    cols.push({m}); m++;
+  }
+  return cols;
 }
 const DAYS = ['sun','mon','tue','wed','thu','fri','sat'];
 function dateLabel(d){ const x = new Date(d); return `${DAYS[x.getDay()]} ${x.getDate()} ${MONTH_NAMES[x.getMonth()].slice(0, 3)} ${x.getFullYear()} · ${d.slice(11, 16)}`; }
@@ -1104,9 +1151,9 @@ function renderPanel(){
     <div class="chips">${S.picked.map(i => `<button class="chip on" type="button" data-rm="${i}" aria-label="stop filtering by ${esc(N[i].name)}">${esc(N[i].name)} <b>×</b></button>`).join('')}</div>
     <p class="count">${list.length} thought${list.length === 1 ? '' : 's'} with ${S.picked.map(i => esc(N[i].name)).join(' · ')}${cutoff() ? ` by ${dateAt(S.gt)}` : ''}</p>
     ${pathHtml}
-    <div class="months bars" role="img" aria-label="thoughts per month, november 2025 to october 2026">${hist.map((v, m) =>
-      `<span style="height:${v ? Math.max(6, 100 * v / hMax) : 0}%" title="${MONTH_NAMES[MONTHS[m].m]} ${MONTHS[m].y}: ${v}"></span>`).join('')}</div>
-    <div class="months names" aria-hidden="true">${hist.map((v, m) => `<span>${MONTH_NAMES[MONTHS[m].m][0]}</span>`).join('')}</div>
+    <div class="months bars" role="img" aria-label="thoughts per month">${monthColumns().map(c => c.gap ? `<span class="gap" title="${c.gap} months without thoughts"></span>` :
+      `<span style="height:${hist[c.m] ? Math.max(6, 100 * hist[c.m] / hMax) : 0}%" title="${MONTH_NAMES[MONTHS[c.m].m]} ${MONTHS[c.m].y}: ${hist[c.m]}"></span>`).join('')}</div>
+    <div class="months names" aria-hidden="true">${monthColumns().map(c => `<span${c.gap ? ' class="gap"' : ''}>${c.gap ? '⋯' : MONTH_NAMES[MONTHS[c.m].m][0]}</span>`).join('')}</div>
     ${T.length && T[0].t == null ? `<p class="textless">${NO_TEXT}</p>` : ''}
     ${withList.length ? `<p class="label">appears with</p><div class="chips">${withList.map(({j, w}) =>
       `<button class="chip" type="button" data-add="${j}" title="add ${esc(N[j].name)}: thoughts with both">${esc(N[j].name)} <b>${w}</b></button>`).join('')}</div>` : ''}`;
@@ -1315,7 +1362,7 @@ function writePulses(dt){
 }
 function recency(k){                                // 1 for a link shared just now, fading over about a month
   const c = countUpTo(edgeTimes[k], S.gt); if (!c) return 0;
-  return Math.exp(-(S.gt - edgeTimes[k][c - 1]) / Math.max(.75, SPAN / 16));
+  return Math.exp(-(S.gt - edgeTimes[k][c - 1]) / Math.max(.75, ACTIVE / 16));
 }
 function groupCentre(g, P){ const c = new V3(); G[g].members.forEach(i => c.add(P[i])); return c.multiplyScalar(1 / G[g].members.length); }
 
@@ -1324,7 +1371,7 @@ let growthCursor = 0;
 const countNow = N.map(n => n.n);
 function stepGrowth(dt){
   if (!timed()){ timeVis.fill(1); eTime.fill(1); countNow.forEach((x, i) => countNow[i] = N[i].n); return; }
-  if (S.playing){ S.gt = Math.min(SPAN, S.gt + dt * SPAN / 40); if (S.gt >= SPAN){ S.playing = false; refreshPicked(); } }
+  if (S.playing){ const F = toFold(S.gt) + dt * FOLD.total / 40; S.gt = F >= FOLD.total ? SPAN : toCal(F); if (S.gt >= SPAN){ S.playing = false; refreshPicked(); } }
   while (growthCursor < T.length && tTime[growthCursor] <= S.gt){
     if (S.playing && !reduced.matches){
       const c = T[growthCursor].c; let n = 0;
@@ -1338,7 +1385,7 @@ function stepGrowth(dt){
   N.forEach((n, i) => {
     const c = countNow[i] = countUpTo(nodeTimes[i], S.gt);
     const last = c ? nodeTimes[i][c - 1] : -9, idle = S.gt - last;
-    timeVis[i] += ((c ? 1 - .6 * smooth(Math.max(1.2, SPAN / 10), Math.max(3, SPAN / 4), idle) : 0) - timeVis[i]) * kk;         // words you haven't said in a while fade
+    timeVis[i] += ((c ? 1 - .6 * smooth(Math.max(1.2, ACTIVE / 10), Math.max(3, ACTIVE / 4), idle) : 0) - timeVis[i]) * kk;         // words you haven't said in a while fade
     Hg[i] = c ? heightFor(c) : .6;
     if (emph[i] !== 2 && S.hover !== i) goalColor[i] = c && idle < .5 && LOOK[S.mode].autoplay ? 'blue' : (active.length && !related.has(i) ? 'quiet' : 'ink');
   });
@@ -1362,7 +1409,7 @@ function frame(now){
     Hc[i] += (Hg[i] - Hc[i]) * ka;
     w.position.copy(cur[i]);
     const u = w.material.uniforms;
-    const small = 1 - lod * (1 - clamp(N[i].n / (mixGoal.lodN || 1), 0, 1));
+    const small = 1 - lod * (1 - clamp(N[i].n / ((mixGoal.lodN || 1) * LODSCALE), 0, 1));
     let back = 1;
     if (mix.back > .01){
       tmp.subVectors(camera.position, cur[i]).normalize();
@@ -1440,6 +1487,7 @@ async function start(){
   const h = location.hash.slice(1), fromHash = LEGACY[h] || h;
   const first = STUDIES.some(s => s.id === fromHash) ? fromHash : STUDIES.some(s => s.id === saved) ? saved : 'v2';
   if (innerWidth < 760) $('brief').dataset.collapsed = 'true';
+  drawBreaks();
   ctl.r = R0 * 4;   // arrive from far out
   setMode(first);
   window.__space = {S, ctl, cur, words, alpha, U, N, setMode, setPicked, field, fCur, mix, get fGoal(){ return fGoal; }, GLOBE,

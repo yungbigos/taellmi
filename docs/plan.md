@@ -140,7 +140,7 @@ Decisions are locked (see section 3); we fix model choices later if real use sho
 ### Character and game-like visuals (requested 2026-10-19, later)
 - **A cute, custom character for tälli.** Decided 2026-10-20: tälli is the living ä, drawn in 2D from the Funnel Display glyph, not a 3D model ([ADR 0009](decisions/0009-talli-is-the-living-a.md), look and motion in [brand.md](brand.md)).
   - It replaces the placeholder orb; its look is a set of config tokens ([brand/tokens.json](brand/tokens.json)).
-- **A visual, game-like rendering of the thoughts:** Concepts, Fragments and clusters as an explorable world (RealityKit). This connects to the "mind palace" idea in section 5a.
+- **A visual, game-like rendering of the thoughts:** Concepts, Fragments and clusters as an explorable world. Decided for space on 2026-12-02: concepts as neurons on globes, one globe per constellation, drawn with Metal ([ADR 0017](decisions/0017-the-space-view.md)). Walking through rooms (the "mind palace" in section 5a) is not part of it.
 
 ### Explore window (requested 2026-10-19, next)
 - **Decided for v1:**
@@ -154,6 +154,7 @@ Decisions are locked (see section 3); we fix model choices later if real use sho
   - **A game-like walk-through:** walking a character through a room. Possibly a gimmick, but worth exploring as a general design concept.
   - **Words in 3D space** that you navigate to.
   - **Clusters as a 3D hive, not a 2D mind map you zoom into ("boring").** You walk through your connected ideas, Atoms and Fragments.
+- **Decided for space (2026-12-02):** one view of your concepts as globes in 3D, with a timeline that grows them, thought cards and the path between two concepts ([ADR 0017](decisions/0017-the-space-view.md), studies in [research/2026-10-space-studies](research/2026-10-space-studies/README.md)).
 
 ### MCP server (requested 2026-10-19, to be designed early)
 - **Goal:** local LLMs and agents (LM Studio, Ollama clients, Claude Desktop, …) can talk to tällmi through the Model Context Protocol: search and read Entries, list Concepts, and possibly add Entries.
@@ -234,7 +235,8 @@ Everything native, no web layer, so it runs at full frame rate on the GPU:
 | Animated avatar that reacts to your voice (level, pauses, mood) | SwiftUI + **Metal shaders** (`.colorEffect` / `.layerEffect`, `TimelineView`), or a Rive state machine with the native Apple runtime (offline) |
 | Mind maps, thought graphs (hundreds–thousands of nodes) | SwiftUI **Canvas**; drop to **Metal** if the node count gets large |
 | 2D "map of thoughts" (UMAP of embeddings) | Canvas/Metal scatter with zoom/pan; Swift Charts for timelines and trends |
-| 3D mind palace, walkable data structures | **RealityKit** (Apple's current 3D engine; SceneKit is being phased out), which also carries over to iPhone/Vision Pro |
+| space: concepts as globes in 3D | **Metal**, a small renderer of our own: words as planes with depth blur, thin lines, point sprites ([ADR 0017](decisions/0017-the-space-view.md)) |
+| 3D mind palace, walkable rooms (not planned) | RealityKit if it ever comes; it has no thin lines or per-word blur, which is why space uses Metal |
 
 The data layer (entries, chunks, embeddings, entities, links) is designed so any of these views can read it without changes. Each experiment is a separate view module that can be thrown away.
 

@@ -108,7 +108,7 @@ _Avoid_: Dictionary, custom words, glossary
 
 **Cluster**:
 A group of Concepts or Fragments found automatically because they belong together.
-_In the app_: constellation
+_In the app_: constellation (in space, a globe)
 _Avoid_: Topic, category, group
 
 **Concept kind**:

@@ -131,8 +131,9 @@ public final class ExploreViewModel {
     /// The topmost thought on screen in flow.
     public private(set) var flowTopID: String?
     public var scrollTarget: String? { scrollRequest?.entryID }
-    /// Summary, concepts and related thoughts of the thoughts on screen, by id; loaded as they appear.
-    public private(set) var meanings: [String: ThoughtMeaning] = [:]
+    /// Summary, concepts and related thoughts of the thoughts on screen, by id; loaded as they appear. Each is
+    /// observed on its own: while you scroll, one thought's meaning arriving redraws that thought, not all of them.
+    @ObservationIgnored private var meaningSlots: [String: MeaningSlot] = [:]
     /// In space: every concept, and the one chosen with everything connected to it.
     public private(set) var concepts: [ConceptSummary] = []
     public private(set) var conceptKinds: [ConceptKind] = []
@@ -199,7 +200,16 @@ public final class ExploreViewModel {
     @ObservationIgnored private var composedID: String?
     @ObservationIgnored private var composedSavedText = ""
     @ObservationIgnored private var composerAutosaveTask: Task<Void, Never>?
-    public private(set) var entries: [Entry] = []
+    public private(set) var entries: [Entry] = [] {
+        didSet {
+            flowSections = FlowSections.group(entries, calendar: .current)
+            textsByID = Dictionary(entries.map { ($0.id, $0.text) }, uniquingKeysWith: { first, _ in first })
+        }
+    }
+    /// flow's days, worked out once per change rather than on every redraw.
+    public private(set) var flowSections: [FlowSection] = []
+    /// Each thought's text by id, so a row finds its own without searching the whole list.
+    @ObservationIgnored private var textsByID: [String: String] = [:]
     /// How the current search found each thought, by id. Empty without search words.
     public private(set) var matches: [String: SearchHit] = [:] {
         didSet { snippets = matches.mapValues { ResultSnippet(hit: $0, maxLength: Self.rowSnippetLength) } }
@@ -500,7 +510,7 @@ public final class ExploreViewModel {
     /// Concept words, as analysed. Only while the text is still the one that was analysed: after an edit
     /// the positions would be wrong, and the thought is analysed again shortly anyway.
     private func conceptHighlights(in text: String, entryID: String) -> [TextHighlight] {
-        guard let meaning = meanings[entryID], entries.first(where: { $0.id == entryID })?.text == text else {
+        guard let meaning = meaning(for: entryID), textsByID[entryID] == text else {
             return []
         }
         let length = text.utf16.count
@@ -726,7 +736,9 @@ public final class ExploreViewModel {
         let generation = refreshGeneration
         do {
             // The count in the bar may fail on its own; your thoughts still show.
-            if !showsTrash, let count = try? await library.trashedCount(), generation == refreshGeneration {
+            if !showsTrash, let count = try? await library.trashedCount(), generation == refreshGeneration,
+                count != trashCount
+            {
                 trashCount = count
             }
             if showsTrash {
@@ -746,12 +758,17 @@ public final class ExploreViewModel {
                 let inGroup = try await library.thoughtIDs(in: group)
                 let found = try await library.search(asked).filter { inGroup.contains($0.id) }
                 guard generation == refreshGeneration else { return }
-                stackIndex = index
-                stackGroup = group
-                if let curation = try? await library.conceptCuration() { conceptCuration = curation }
-                entries = found.map(\.entry)
-                matches =
+                // Only what changed is set, so an Archive change that doesn't touch this view redraws nothing.
+                if stackIndex != index { stackIndex = index }
+                if stackGroup != group { stackGroup = group }
+                if let curation = try? await library.conceptCuration(), curation != conceptCuration {
+                    conceptCuration = curation
+                }
+                let shown = found.map(\.entry)
+                if entries != shown { entries = shown }
+                let byID =
                     asked.words.isEmpty ? [:] : Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+                if matches != byID { matches = byID }
             } else {
                 // flow and time show everything the filters allow; in flow the search highlights instead.
                 var unfiltered = query
@@ -761,10 +778,12 @@ public final class ExploreViewModel {
                 let shown = try await library.search(unfiltered).map(\.entry)
                 let found = view == .flow && !asked.words.isEmpty ? try await library.search(asked) : []
                 guard generation == refreshGeneration else { return }
-                entries = shown
-                matches = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+                if entries != shown { entries = shown }
+                let byID = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+                if matches != byID { matches = byID }
                 updateMatches()
             }
+            await reloadDetailIfTranscribed()
             await reloadMeaning(generation: generation)
         } catch {
             guard generation == refreshGeneration else { return }
@@ -772,11 +791,49 @@ public final class ExploreViewModel {
         }
     }
 
+    /// A spoken thought opened while it was still being transcribed: its details (recording, sentences, spellings)
+    /// load again once its words are there, instead of staying empty until you open it again.
+    private func reloadDetailIfTranscribed() async {
+        guard let open = detail, open.entry.source == .voice, Self.hasNoWords(open.entry.text),
+            let text = textsByID[open.entry.id], !Self.hasNoWords(text), editorText == savedText,
+            let loaded = try? await library.detail(id: open.entry.id),
+            // Opened another or typed into this one meanwhile: keep that.
+            selectedID == open.entry.id, editorText == savedText
+        else { return }
+        setDetail(loaded)
+    }
+
+    private static func hasNoWords(_ text: String) -> Bool {
+        WordsOnlyText(text).words.allSatisfy(\.isWhitespace)
+    }
+
     /// Loads a thought's summary, concepts and related thoughts, once; Archive changes reload them.
     public func loadMeaning(for id: String) async {
         visibleMeanings.insert(id)
-        guard meanings[id] == nil, let meaning = try? await library.meaning(id: id) else { return }
-        meanings[id] = meaning
+        guard meaningSlots[id]?.value == nil, let meaning = try? await library.meaning(id: id) else { return }
+        setMeaning(meaning, for: id)
+    }
+
+    /// A thought's summary, concepts and related thoughts, once loaded. Reading it redraws only on its own change.
+    public func meaning(for id: String) -> ThoughtMeaning? {
+        slot(for: id).value
+    }
+
+    /// Every loaded meaning by id (for tests and checks; views read `meaning(for:)`).
+    public var meanings: [String: ThoughtMeaning] {
+        meaningSlots.compactMapValues(\.value)
+    }
+
+    private func slot(for id: String) -> MeaningSlot {
+        if let slot = meaningSlots[id] { return slot }
+        let slot = MeaningSlot()
+        meaningSlots[id] = slot
+        return slot
+    }
+
+    private func setMeaning(_ meaning: ThoughtMeaning?, for id: String) {
+        let slot = slot(for: id)
+        if slot.value != meaning { slot.value = meaning }
     }
 
     /// Opens a concept in space, picked on its own: its thoughts and the concepts that appear with it.
@@ -802,7 +859,7 @@ public final class ExploreViewModel {
     public func saveSummary(_ text: String?, for id: String) async {
         do {
             try await library.saveSummary(id: id, text: text)
-            meanings[id] = try await library.meaning(id: id)
+            setMeaning(try await library.meaning(id: id), for: id)
         } catch {
             errorMessage = "couldn't save the summary. try again."
         }
@@ -810,11 +867,11 @@ public final class ExploreViewModel {
 
     private func reloadMeaning(generation: Int) async {
         // Off-screen ones may be out of date now: dropped, and loaded again when they come back.
-        for id in meanings.keys where !visibleMeanings.contains(id) { meanings[id] = nil }
+        for id in meaningSlots.keys where !visibleMeanings.contains(id) { setMeaning(nil, for: id) }
         for id in visibleMeanings {
             let meaning = try? await library.meaning(id: id)
             guard generation == refreshGeneration else { return }
-            if let meaning { meanings[id] = meaning }
+            if let meaning { setMeaning(meaning, for: id) }
         }
         guard view == .space, let concepts = try? await library.concepts(), generation == refreshGeneration
         else { return }
@@ -963,4 +1020,10 @@ public final class ExploreViewModel {
             await self?.saveIfNeeded()
         }
     }
+}
+
+/// One thought's meaning, observed on its own (see `ExploreViewModel.meaning(for:)`).
+@Observable
+final class MeaningSlot {
+    var value: ThoughtMeaning?
 }

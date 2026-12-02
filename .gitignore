@@ -20,4 +20,14 @@ samples/
 !Packages/TaellmiKit/Tests/**/Fixtures/*.m4a
 
 # Personal signing identity
-Config/Signing.local.xcconfig
+Config/Signing.local*
+
+# Signing certificates and keys never go into the repo (ADR 0018)
+*.p12
+*.p8
+*.cer
+*.pem
+*.key
+AuthKey_*
+*.mobileprovision
+*.provisionprofile

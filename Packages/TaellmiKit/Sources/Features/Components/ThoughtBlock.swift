@@ -19,6 +19,8 @@ struct ThoughtBlock: View {
     let shortcuts: [Command: Hotkey]
     var menuItems: [EditorMenuItem] = []
     var badgeMenu: ((ThoughtConcept) -> AnyView)?
+    /// What the live preview heard, while a spoken thought's words are still being transcribed.
+    var heard: String?
     let save: (String) async -> Void
     @State private var text = ""
     /// The text last handed to save; a newer text from the Archive is only taken while nothing newer is typed.
@@ -55,9 +57,9 @@ struct ThoughtBlock: View {
                             shortcuts: shortcuts, focusOnAppear: true, onCancel: { EditingFocus.end() },
                             menuItems: menuItems, onEndEditing: { isEditing = false }
                         )
-                    } else if let waiting = ThoughtMeta.waitingLine(source: entry.source, text: text) {
-                        // Until its words come, like the menu bar; they replace this on their own.
-                        Text(waiting).brandFont("text.thought").brandForeground(.quiet)
+                    } else if ThoughtMeta.waitingLine(source: entry.source, text: text) != nil {
+                        // Until its words come; they replace this on their own.
+                        TranscribingPlaceholder(heard: heard)
                     } else {
                         ReadingTextView(text: text, highlights: highlights(text)) { isEditing = true }
                             .accessibilityAddTraits(.isButton)

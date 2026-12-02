@@ -101,7 +101,7 @@ Decisions are locked (see section 3); we fix model choices later if real use sho
 
 ### Vocabulary (built 2026-10-19)
 - **Your own spelling for names in new voice Entries** (Kym → Kim).
-  - Matching uses the Kölner Phonetik sound code.
+  - Matching uses the Kölner Phonetik sound code. Heard words are also compared with a vowel-sounding r left out, since speech models hear a name like Kalin as Karlene (the r in "Mar-" is only a long a). Your spellings keep their r, so Mac never becomes Marc.
   - Guards stop false corrections: Apple's NaturalLanguage tags names and word classes, so verbs and function words are never touched, and ordinary nouns need high spelling similarity. If two Vocabulary terms sound alike, nothing is replaced.
   - Corrections are recorded in `entry.md` (`vocabulary_corrections`). The Transcript stays verbatim.
 - **Where the names come from:**
@@ -278,7 +278,7 @@ The data layer (entries, chunks, embeddings, entities, links) is designed so any
 3. **iPhone capture**: needed soon, or Mac-only for now?
 4. **Typing vs. talking**: should typed entries be first-class, or is this voice-only?
 5. **Spotlight**: should entries show up in macOS Spotlight search, or stay invisible to the rest of the system?
-6. **Distribution**: just for you (run from Xcode / unsigned), or eventually signed and notarized for others?
+6. ~~**Distribution**~~ — answered: releases are signed with Developer ID and notarized, as a disk image on GitHub (ADR 0018).
 
 ## 9. Proposed first step
 

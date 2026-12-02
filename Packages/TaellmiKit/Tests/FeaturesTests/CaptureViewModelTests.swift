@@ -1,6 +1,7 @@
 import Domain
 import Features
 import Foundation
+import Observation
 import TestSupport
 import Testing
 
@@ -58,6 +59,32 @@ struct CaptureViewModelTests {
         await model.toggle()
         #expect(model.livePreviewText.isEmpty)
         #expect(model.lastSavedPreview == "Gehört: 2 …", "what was heard stays until the real text comes")
+    }
+
+    @Test("what was heard stays with the saved thought until its real text comes, then it is gone")
+    func heardUntilTranscribed() async throws {
+        let temp = try TemporaryDirectory()
+        let chunk = AudioSamples(samples: [0, 0.1], sampleRate: 16_000)
+        let journal = FakeJournal()
+        let model = CaptureViewModel(
+            recorder: FakeRecorder(folder: temp.url, liveChunks: [chunk, chunk]), journal: journal,
+            preview: FakeLivePreview())
+        model.startObservingEntries()
+        await model.toggle()
+        try await waitUntil { model.livePreviewText == "Gehört: 2 …" }
+        await model.toggle()
+        let id = try #require(model.lastSavedEntryID)
+        #expect(model.heardText(for: id) == "Gehört: 2 …")
+        let otherRedrawn = Flag()
+        withObservationTracking {
+            _ = model.heardText(for: "another")
+        } onChange: {
+            otherRedrawn.set()
+        }
+        #expect(model.heardText(for: "another") == nil)
+        await journal.complete(id, text: "Ich war heute im Büro.")
+        try await waitUntil { model.heardText(for: id) == nil }
+        #expect(!otherRedrawn.isSet, "only the thought whose words came is redrawn")
     }
 
     @Test("a live preview that fails does not stop the recording")

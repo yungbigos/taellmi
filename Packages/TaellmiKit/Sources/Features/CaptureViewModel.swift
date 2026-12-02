@@ -23,6 +23,10 @@ public final class CaptureViewModel {
     public private(set) var lastSavedEntryID: String?
     /// What the live preview heard for the Entry saved last: shown, marked as such, until its real text comes.
     public private(set) var lastSavedPreview = ""
+    /// What the live preview heard, by spoken thought, while its real text is still being transcribed. Shown in
+    /// place of the text, marked as provisional, and never saved: the Entry's Text comes from the Transcript.
+    /// One slot per thought, so a heard text arriving or leaving redraws only that thought.
+    @ObservationIgnored private var heardTexts: [String: HeardSlot] = [:]
     /// Text typed into tälli instead of talking.
     public var typedText = ""
 
@@ -98,7 +102,27 @@ public final class CaptureViewModel {
         observation = Task { [weak self] in
             for await entries in updates {
                 self?.recentEntries = Array(entries.prefix(limit))
+                self?.forgetHeard(once: entries)
             }
+        }
+    }
+
+    /// What the live preview heard for a spoken thought whose real text hasn't come yet.
+    public func heardText(for entryID: String) -> String? {
+        heardSlot(for: entryID).text
+    }
+
+    private func heardSlot(for entryID: String) -> HeardSlot {
+        if let slot = heardTexts[entryID] { return slot }
+        let slot = HeardSlot()
+        heardTexts[entryID] = slot
+        return slot
+    }
+
+    /// The real text is there, so what was heard has done its job.
+    private func forgetHeard(once entries: [Entry]) {
+        for entry in entries where heardTexts[entry.id]?.text != nil {
+            if !WordsOnlyText(entry.text).words.allSatisfy(\.isWhitespace) { heardTexts[entry.id]?.text = nil }
         }
     }
 
@@ -172,7 +196,9 @@ public final class CaptureViewModel {
                 lastDiscardedAt = Date()
                 return
             }
-            lastSavedEntryID = try await journal.addVoiceEntry(recording).id
+            let id = try await journal.addVoiceEntry(recording).id
+            if !heard.isEmpty { heardSlot(for: id).text = heard }
+            lastSavedEntryID = id
             lastSavedPreview = heard
             lastSavedAt = Date()
         } catch {
@@ -183,4 +209,10 @@ public final class CaptureViewModel {
             errorMessage = "couldn't save the recording. try again."
         }
     }
+}
+
+/// What was heard for one spoken thought (see `CaptureViewModel.heardText(for:)`).
+@Observable
+final class HeardSlot {
+    var text: String?
 }

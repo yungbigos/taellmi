@@ -101,7 +101,7 @@ Decisions are locked (see section 3); we fix model choices later if real use sho
 
 ### Vocabulary (built 2026-10-19)
 - **Your own spelling for names in new voice Entries** (Kym → Kim).
-  - Matching uses the Kölner Phonetik sound code.
+  - Matching uses the Kölner Phonetik sound code. Heard words are also compared with a vowel-sounding r left out, since speech models hear a name like Kalin as Karlene (the r in "Mar-" is only a long a). Your spellings keep their r, so Mac never becomes Marc.
   - Guards stop false corrections: Apple's NaturalLanguage tags names and word classes, so verbs and function words are never touched, and ordinary nouns need high spelling similarity. If two Vocabulary terms sound alike, nothing is replaced.
   - Corrections are recorded in `entry.md` (`vocabulary_corrections`). The Transcript stays verbatim.
 - **Where the names come from:**

@@ -99,6 +99,28 @@ struct VocabularyCorrectorTests {
         #expect(result.corrections.count == 2)
     }
 
+    @Test("an r that is only a vowel sound still finds the name: Karlene, said like \"Kaalene\", becomes Kalin")
+    func vocalicR() {
+        let result = corrector(["Kalin"]).correct(
+            "Heute mit Karlene gekocht.", using: FakeClassifier(names: ["Karlene"]))
+        #expect(result.text == "Heute mit Kalin gekocht.")
+        #expect(result.corrections == [VocabularyCorrection(from: "Karlene", to: "Kalin")])
+    }
+
+    @Test(
+        "a word without the r is never pulled to a term that has one",
+        arguments: [("Mein Mac ist neu.", "Marc"), ("Eine Bitte noch.", "Birte"), ("Mit Anne gekocht.", "Arne")])
+    func termKeepsItsR(text: String, term: String) {
+        let result = corrector([term]).correct(text, using: FakeClassifier(names: ["Anne"]))
+        #expect(result.text == text)
+    }
+
+    @Test("an r before a vowel is a real consonant, so Maria never becomes Mia")
+    func consonantR() {
+        let result = corrector(["Mia"]).correct("Heute mit Maria gekocht.", using: FakeClassifier(names: ["Maria"]))
+        #expect(result.text == "Heute mit Maria gekocht.")
+    }
+
     @Test("an empty Vocabulary changes nothing")
     func emptyVocabulary() {
         let text = "Ich habe heute mit Kym telefoniert."

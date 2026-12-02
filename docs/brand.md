@@ -134,7 +134,8 @@ Rules:
   - **stack**: Apple Notes-clean.
   - **flow**: magazine spreads, asymmetric, a big date or topic.
   - **time**: words laid out along time, big years and months.
-  - **space**: you fly through your words in 3D, like a graph made of words. Flat type on planes, with depth (sharp up close, fading and blurring far away), never extruded letters.
+  - **space**: you fly through your words in 3D, like a graph made of words. Flat type on planes, with depth (sharp up close, fading and blurring far away), never extruded letters. Each constellation is a globe of words with a dotted skin in its own shade of blue; words are neurons whose branches reach toward their links ([ADR 0017](decisions/0017-the-space-view.md)).
+    - **Kinds show in the type, never in a new colour** (provisional, checked on real data before the view ships): people in Funnel Display 600, places in Funnel Sans 600, topics in Funnel Sans 400, feelings in Funnel Sans italic. Blue only marks what you pick or point at.
   - Wherever you are, a thought you focus turns flat, horizontal, at reading size and searchable.
 - Paper first: the light look is the reference, and dark gets equal care.
 - **Glass goes on navigation and controls, plus tälli's bubble. It never goes under your thoughts.**
@@ -271,7 +272,7 @@ Domain terms stay in code and docs. Users see the UI word. If a term has no UI w
 | ⌘1 | **stack** | your thoughts by folder and by concept |
 | ⌘2 | **flow** | every thought as one long-form note you scroll through |
 | ⌘3 | **time** | zoomable time axis |
-| ⌘4 | **space** | the 3D world of your thoughts and constellations |
+| ⌘4 | **space** | your concepts in 3D, one globe per constellation |
 
 A thought exists in space, in time and in a flow.
 

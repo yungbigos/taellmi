@@ -1,0 +1,1448 @@
+<title>tällmi space studies</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400..800&family=Funnel+Sans:ital,wght@0,300..800;1,300..800&display=swap">
+<style>
+/* Layout: the 3D space fills the window; chrome floats over it like the app's glass bar (bottom),
+   view title + study switcher (top left), the thoughts you picked on a reading surface (right). */
+:root{
+  --paper:#FFFFFF; --ink:#0C1638; --blue:#2852D2; --mist:#DCE4F5; --quiet:#586282;
+  --line:rgba(12,22,56,.10); --glass:rgba(255,255,255,.62); --reading:rgba(255,255,255,.88);
+  --on-blue:#FFFFFF;
+  --display:"Funnel Display","Avenir Next",system-ui,sans-serif;
+  --sans:"Funnel Sans","Avenir Next",system-ui,sans-serif;
+  --xs:4px; --s:8px; --m:12px; --l:16px; --xl:24px; --xxl:32px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#0A1230; --ink:#E7ECF8; --blue:#7398FF; --mist:#1A2850; --quiet:#98A3C3;
+  --line:rgba(231,236,248,.13); --glass:rgba(18,28,66,.58); --reading:rgba(10,18,48,.90); --on-blue:#0A1230;
+  color-scheme:dark }}
+:root[data-theme="dark"]{
+  --paper:#0A1230; --ink:#E7ECF8; --blue:#7398FF; --mist:#1A2850; --quiet:#98A3C3;
+  --line:rgba(231,236,248,.13); --glass:rgba(18,28,66,.58); --reading:rgba(10,18,48,.90); --on-blue:#0A1230;
+  color-scheme:dark }
+
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.45;overflow:hidden}
+#app{position:fixed;inset:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#gl.drag{cursor:grabbing} #gl.hot{cursor:pointer}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.glass{background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+
+/* top left: view title, studies, brief */
+.top{position:absolute;top:calc(env(safe-area-inset-top,0px) + var(--l));
+  left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;align-items:flex-start;gap:var(--l);pointer-events:none}
+.top > *{pointer-events:auto}
+.head{display:grid;gap:var(--s);max-width:380px;min-width:0}
+.title{display:flex;align-items:baseline;gap:var(--m);flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:600;font-size:26px;line-height:1.05;letter-spacing:-.01em;margin:0}
+.whisper{font-style:italic;font-size:10px;color:var(--quiet)}
+.seg{display:flex;gap:2px;padding:3px;border-radius:999px;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg button{border:0;background:transparent;border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap;font-weight:500}
+.seg button:hover{background:var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.seg.fam button{font-family:var(--display);font-weight:600;font-size:15px;padding:5px 14px}
+.seg.sub button{font-size:12px;padding:5px 11px}
+.brief{border-radius:14px;padding:var(--m) var(--l);display:grid;gap:6px;min-width:0}
+.brief h2{font-family:var(--display);font-weight:500;font-size:19px;line-height:1.15;margin:0}
+.brief p{margin:0;color:var(--ink)}
+.brief dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px var(--m)}
+.brief dt{color:var(--quiet);font-weight:500;font-size:11px;padding-top:1px}
+.brief dd{margin:0}
+.brief .how{font-size:11px;color:var(--quiet)}
+.brief[data-collapsed="true"] .more{display:none}
+.linkish{border:0;background:none;padding:0;color:var(--blue);cursor:pointer;font-size:11px;justify-self:start}
+.spacer{flex:1}
+.theme{border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:500}
+
+/* the one loud thing per screen */
+.moment{position:absolute;left:max(16px,env(safe-area-inset-left,0px));
+  bottom:calc(env(safe-area-inset-bottom,0px) + 88px);max-width:min(70vw,900px);
+  font-family:var(--display);font-weight:600;font-size:60px;line-height:.95;letter-spacing:-.02em;
+  text-wrap:balance;pointer-events:none;transition:opacity .5s cubic-bezier(.33,0,.2,1)}
+.moment small{display:block;font-family:var(--sans);font-weight:500;font-size:11px;letter-spacing:0;color:var(--quiet);margin-bottom:6px}
+.moment.lift{bottom:calc(env(safe-area-inset-bottom,0px) + 136px)}
+
+/* bottom glass bar: filters of the view you are in */
+.bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + var(--l));
+  display:flex;gap:var(--s);align-items:center;flex-wrap:wrap;justify-content:center;
+  width:max-content;max-width:calc(100% - 32px)}
+.island{display:flex;gap:2px;align-items:center;padding:4px;border-radius:999px}
+.island button{border:0;background:transparent;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:14px}
+.island button[aria-pressed="false"]{color:var(--quiet);text-decoration:line-through;text-decoration-thickness:1px}
+.island button:hover{background:var(--line)}
+.k-person{font-family:var(--display);font-weight:600}
+.k-place{font-weight:600}
+.k-topic{font-weight:400}
+.k-emotion{font-style:italic}
+.find{width:190px;border:0;background:transparent;padding:5px 10px;outline:none;font-size:14px}
+.find::placeholder{color:var(--quiet)}
+
+/* growth: the year as a scrubber */
+.scrub{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 70px);
+  display:flex;gap:var(--m);align-items:center;padding:5px 14px 5px 5px;border-radius:999px;width:min(560px,calc(100% - 32px))}
+.scrub button{border:0;border-radius:999px;padding:5px 14px;background:var(--ink);color:var(--paper);cursor:pointer;font-weight:500}
+.scrub input{flex:1;min-width:0;accent-color:var(--blue)}
+.scrub output{font-variant-numeric:tabular-nums;font-size:12px;color:var(--quiet);min-width:84px;text-align:right}
+
+/* thoughts you picked: a reading surface, never glass under your words */
+.panel{position:absolute;top:calc(env(safe-area-inset-top,0px) + 72px);right:max(16px,env(safe-area-inset-right,0px));
+  bottom:calc(env(safe-area-inset-bottom,0px) + 80px);width:380px;border-radius:16px;
+  background:var(--reading);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);
+  display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.panel header{padding:var(--l) var(--l) var(--m);display:grid;gap:var(--s);border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--xs)}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 10px;cursor:pointer;font-size:13px;display:inline-flex;gap:6px;align-items:baseline}
+.chip:hover{border-color:var(--blue)}
+.chip b{font-weight:500;color:var(--quiet);font-size:11px;font-variant-numeric:tabular-nums}
+.chip.on{background:var(--blue);color:var(--on-blue);border-color:var(--blue)}
+.chip.on b{color:inherit;opacity:.8}
+.label{font-weight:500;font-size:11px;color:var(--quiet);margin:0}
+.count{font-family:var(--display);font-weight:500;font-size:19px;line-height:1.15;margin:0}
+.path{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:14px}
+.path button{border:0;background:none;padding:0;cursor:pointer;color:var(--blue);font-weight:500}
+.path .hop{color:var(--quiet);font-size:11px;font-variant-numeric:tabular-nums}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.months.bars{height:36px;align-items:end;border-bottom:1px solid var(--line)}
+.months.bars span{background:var(--blue);border-radius:2px 2px 0 0}
+.months.names{margin-top:-4px}
+.months.names span{font-size:10px;font-weight:500;color:var(--quiet);text-align:center;line-height:1}
+.list{list-style:none;margin:0;padding:var(--s) var(--l) var(--l);overflow-y:auto;display:grid;gap:var(--l);min-height:0;flex:1;align-content:start}
+.list li{display:grid;gap:2px;min-width:0;border-radius:8px;transition:background .6s}
+.list li.flash{background:color-mix(in srgb,var(--blue) 14%,transparent)}
+.list time{font-weight:500;font-size:11px;color:var(--quiet);font-variant-numeric:tabular-nums}
+.list p{margin:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.list p.open{display:block}
+.cw{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--blue) 45%,transparent);text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:pointer}
+.cw.on{text-decoration-color:var(--blue);text-decoration-thickness:3px;color:var(--blue)}
+.more{justify-self:start}
+
+.tip{position:absolute;pointer-events:none;padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap;
+  transform:translate(14px,14px);opacity:0;transition:opacity .15s}
+.tip b{font-weight:600}
+.tip span{color:var(--quiet)}
+.toast{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + var(--l));
+  display:flex;gap:var(--m);align-items:center;padding:6px 8px 6px 14px;border-radius:999px;font-size:13px;max-width:calc(100% - 32px)}
+.toast button{border:0;border-radius:999px;padding:4px 12px;background:var(--ink);color:var(--paper);cursor:pointer;font-weight:500}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;color:var(--quiet)}
+
+#app.timed .panel{bottom:calc(env(safe-area-inset-bottom,0px) + 124px)}
+@media (max-width:760px){
+  .moment{font-size:34px;bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}
+  .moment.lift{bottom:calc(env(safe-area-inset-bottom,0px) + 176px)}
+  .scrub{bottom:calc(env(safe-area-inset-bottom,0px) + 112px)}
+  .panel{top:auto;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));
+    width:auto;height:46%;bottom:calc(env(safe-area-inset-bottom,0px) + 112px)}
+  .find{width:130px}
+  .head{max-width:none;flex:1}
+  .brief{display:none}
+  .moment.under-panel{opacity:0}
+  #app.timed .panel{bottom:calc(env(safe-area-inset-bottom,0px) + 160px);height:42%}
+}
+@media (prefers-reduced-motion: reduce){ .moment,.tip,.list li{transition:none} }
+</style>
+
+<div id="app">
+  <canvas id="gl" tabindex="0" aria-label="space: concepts from your thoughts in 3D. drag to turn, scroll to zoom, click a word to pick it."></canvas>
+
+  <div class="top">
+    <div class="head">
+      <div class="title"><h1>space</h1><span class="whisper" id="stats"></span></div>
+      <nav class="seg glass fam" id="families" aria-label="directions"></nav>
+      <nav class="seg glass sub" id="variants" aria-label="studies"></nav>
+      <section class="brief glass" id="brief" data-collapsed="false" aria-live="polite"></section>
+    </div>
+    <div class="spacer"></div>
+    <button class="theme glass" id="unhide" type="button" hidden></button>
+    <button class="theme glass" id="theme" type="button">dark</button>
+  </div>
+
+  <div class="moment" id="moment" aria-hidden="true"></div>
+  <div class="tip glass" id="tip" role="status"></div>
+  <div class="toast glass" id="toast" role="status" hidden></div>
+
+  <aside class="panel" id="panel" hidden aria-label="picked thoughts">
+    <header id="panelHead"></header>
+    <ol class="list" id="list"></ol>
+  </aside>
+
+  <div class="scrub glass" id="scrub" hidden>
+    <button id="play" type="button">play</button>
+    <input id="when" type="range" min="0" max="1000" value="1000" aria-label="date">
+    <output id="whenLabel" for="when"></output>
+  </div>
+
+  <footer class="bar">
+    <div class="island glass" id="kinds" aria-label="kinds"></div>
+    <div class="island glass"><input class="find" id="find" type="search" placeholder="find a concept …" aria-label="find a concept" autocomplete="off"></div>
+  </footer>
+</div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+
+THREE.ColorManagement.enabled = false;
+const V3 = THREE.Vector3;
+const D = JSON.parse(document.getElementById('data').textContent);
+const N = D.nodes, E = D.edges, G = D.constellations, T = D.thoughts;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function fib(n){ const out = [], ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++){ const y = 1 - (i + .5) / n * 2, r = Math.sqrt(1 - y * y), th = ga * i;
+    out.push(new V3(Math.cos(th) * r, y, Math.sin(th) * r)); } return out; }
+function randIn(r){ for(;;){ const v = new V3(r()*2-1, r()*2-1, r()*2-1); if (v.lengthSq() <= 1) return v; } }
+function gauss(r){ return Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(2 * Math.PI * r()); }
+
+const KINDS = [
+  {id:'person', plural:'people'}, {id:'place', plural:'places'},
+  {id:'topic', plural:'topics'}, {id:'emotion', plural:'feelings'}];
+const DISPLAY = '"Funnel Display","Avenir Next",system-ui,sans-serif';
+const SANS = '"Funnel Sans","Avenir Next",system-ui,sans-serif';
+const FONT = {
+  person: px => `600 ${px}px ${DISPLAY}`, place: px => `600 ${px}px ${SANS}`,
+  topic: px => `400 ${px}px ${SANS}`, emotion: px => `italic 400 ${px}px ${SANS}`,
+  group: px => `600 ${px}px ${DISPLAY}`};
+const MONTH_NAMES = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+const MONTHS = D.months.map(m => ({y: +m.slice(0,4), m: +m.slice(5,7) - 1}));
+
+const FAMILIES = [{id:'agreed', name:'agreed'}, {id:'constellations', name:'constellations'}, {id:'brain', name:'brain'}];
+const STUDIES = [
+  {id:'v2', family:'agreed', name:'space v2',
+   pitch:'Space v1, grouped into globes. Each constellation is its own sphere of words, so the groups are easy to tell apart at a glance. Links inside a globe reach through it; links between globes run as one bundle per pair. Click a globe\u2019s name to step inside. Everything else is as in v1: signals from recent activity, cards and the reading panel, the path, hiding, the timeline.',
+   good:'Telling the groups apart, and places you can visit.',
+   watch:'A word lives in one globe only. A concept that belongs to two groups shows in its strongest one.',
+   how:'click a globe\u2019s name to step inside, esc to come out · click a word · shift-click two for the path · right-click to hide · hover a dot for its thought · arrow keys walk the links · play or drag the date.'},
+  {id:'v1', family:'agreed', name:'space v1',
+   pitch:'Everything we decided, in one view. Neurons on the constellation layout: each concept reaches toward the concepts it shares thoughts with, further the more they share. Signals follow what has been active lately. Zoom out for the constellation names. Pick a word for its newest thoughts as cards around it and the full list on the right. The date below rewinds all of it.',
+   good:'Seeing the decisions together before anything is built.',
+   watch:'Invented data. Positions are not saved between visits here; the app will keep them.',
+   how:'click a word · shift-click two for the path · right-click to hide · hover a dot for its thought · arrow keys walk the links, return picks · play or drag the date.'},
+  {id:'cloud', family:'constellations', name:'word cloud',
+   pitch:'Concepts that share thoughts pull together into constellations. Far out you read the constellation names, close in the words. Pick a word and its latest thoughts open around it as flat cards you can read in place.',
+   good:'The overview, and reading without leaving space.',
+   watch:'Busy past a few hundred words; it leans on the zoom levels.',
+   how:'click a word: cards open around it. click a card to find it in the list.'},
+  {id:'stars', family:'constellations', name:'star chart',
+   pitch:'You stand in the middle; your constellations are the sky around you. Each concept is a star, brighter the more you said it. Solid lines are each constellation’s strongest skeleton; dashed lines bridge one constellation to the next.',
+   good:'Calm and legible. Every line means something.',
+   watch:'The skeleton hides the weaker links. A sky has a back you have to turn to.',
+   how:'drag to look around, scroll to zoom. click a constellation to turn to it.'},
+  {id:'nebula', family:'constellations', name:'nebula',
+   pitch:'Constellations as clouds of light: the denser the cloud, the more you thought about it. No lines at all until you point at a word.',
+   good:'The quietest overview. Weight and density at a glance.',
+   watch:'Links stay hidden until you hover, so you explore more by pointing.',
+   how:'hover a word to see its links. click one to pick it.'},
+  {id:'globes', family:'constellations', name:'globes',
+   pitch:'Each constellation is a globe of words, floating in space and tied to the others by bundles of shared thoughts. Click a globe’s name to step inside it; its words surround you.',
+   good:'Clear borders and places you can visit.',
+   watch:'Each word lives in one globe only: the grouping the graph found.',
+   how:'click a globe’s name to go inside. esc to come back out.'},
+  {id:'shell', family:'brain', name:'shell',
+   pitch:'Constellations as lobes on a brain-shaped shell. Every thought is a dot inside, between the concepts it mentions. Links curve through the middle like fibres; now and then one fires.',
+   good:'A memorable, living picture of where your thoughts are dense.',
+   watch:'The shape is a metaphor. Positions are less exact than in constellations.',
+   how:'turn it with a drag. click a word: its links light up and fire.'},
+  {id:'hemispheres', family:'brain', name:'hemispheres',
+   pitch:'Left: who and where (people, places). Right: what and how (topics, feelings). Every link between the two sides runs through a bridge in the middle, so the bundle shows how much your people and your topics are tied together.',
+   good:'The brain shape carries meaning. Which people come with which topics.',
+   watch:'The split by kind is our choice, not something the graph found.',
+   how:'click a person: see which topics their fibres reach.'},
+  {id:'neurons', family:'brain', name:'neurons',
+   pitch:'Each concept is a neuron: a glowing body with branches. Links are dendrites reaching toward each other, with a small gap in the middle; signals fire across them all the time. The date below rewinds it: play the year and watch neurons appear, grow and fire with each thought.',
+   good:'Alive and organic: the brand’s “organism that thinks”.',
+   watch:'The branches are decoration. It’s busy until you pick something.',
+   how:'click a neuron: everything it reaches lights up. play, or drag the date, to see any day of the year.'},
+  {id:'growth', family:'brain', name:'growth',
+   pitch:'Your year, replayed. Words appear the day you first said them and grow with each mention. New links glow in, each new thought fires between its concepts, and words you haven’t said in a while fade.',
+   good:'The story of the year, and what is active now versus resting.',
+   watch:'Needs time to watch. Best as a moment, not the everyday view.',
+   how:'play, or drag the date. pause anywhere and explore.'}];
+const LEGACY = {constellations:'cloud', brain:'shell', orbit:'cloud', time:'growth'};
+
+// ---------- renderer
+const canvas = $('gl');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+} catch (err) {
+  $('app').insertAdjacentHTML('beforeend', '<div class="nogl">these studies need WebGL, which this browser has turned off.</div>');
+  throw err;
+}
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, .3, 1200);
+
+const U = {uFocus:{value:60}, uBlur:{value:.05}, uFogNear:{value:80}, uFogFar:{value:220}, uNear:{value:7}, uScale:{value:600}};
+
+const LABEL_VS = `
+uniform float uH; uniform float uAspect; uniform float uOff;
+varying vec2 vUv; varying float vDepth;
+void main(){
+  vUv = uv;
+  vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  mv.xy += position.xy * vec2(uH * uAspect, uH);
+  mv.x += uOff * (0.5 * uH * uAspect + 0.1 * uH);
+  vDepth = -mv.z;
+  gl_Position = projectionMatrix * mv;
+}`;
+// Depth of field: a blurrier mip level the further a word is behind the focus; soft edges so blur never shows boxes.
+const LABEL_FS = `
+uniform sampler2D uMap; uniform vec3 uColor; uniform float uAlpha;
+uniform float uFocus; uniform float uBlur; uniform float uFogNear; uniform float uFogFar; uniform float uNear;
+varying vec2 vUv; varying float vDepth;
+void main(){
+  float bias = clamp(max(vDepth - uFocus, 0.0) * uBlur, 0.0, 3.2);
+  float edge = smoothstep(0.0, 0.07, vUv.x) * smoothstep(1.0, 0.93, vUv.x) * smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.84, vUv.y);
+  float a = texture2D(uMap, vUv, bias).a * edge * (1.0 - 0.55 * smoothstep(1.2, 3.2, bias));
+  float fog = 1.0 - smoothstep(uFogNear, uFogFar, vDepth);
+  float nearFade = smoothstep(uNear * 0.35, uNear, vDepth);
+  float o = a * uAlpha * fog * nearFade;
+  if (o < 0.003) discard;
+  gl_FragColor = vec4(uColor, o);
+}`;
+const LINE_VS = `
+attribute vec4 aColor; varying vec4 vColor; varying float vDepth;
+void main(){ vColor = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
+const LINE_FS = `
+uniform float uFogNear; uniform float uFogFar; uniform float uMul; varying vec4 vColor; varying float vDepth;
+void main(){ float fog = 1.0 - smoothstep(uFogNear, uFogFar, vDepth); float o = vColor.a * fog * uMul; if (o < 0.002) discard; gl_FragColor = vec4(vColor.rgb, o); }`;
+const POINT_VS = `
+attribute vec4 aColor; attribute float aSize; uniform float uScale; uniform float uMax; varying vec4 vColor; varying float vDepth;
+void main(){ vColor = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z;
+  gl_PointSize = clamp(aSize * uScale / max(vDepth, 1.0), 1.0, uMax); gl_Position = projectionMatrix * mv; }`;
+const POINT_FS = `
+uniform float uFogNear; uniform float uFogFar; uniform float uMul; uniform float uSoft; varying vec4 vColor; varying float vDepth;
+void main(){ vec2 c = gl_PointCoord - 0.5; float d = length(c);
+  float a = mix(smoothstep(0.5, 0.12, d), exp(-d * d * 18.0), uSoft);
+  float fog = (1.0 - smoothstep(uFogNear, uFogFar, vDepth)) * smoothstep(2.0, 9.0, vDepth);
+  float o = vColor.a * a * fog * uMul; if (o < 0.002) discard; gl_FragColor = vec4(vColor.rgb, o); }`;
+
+const PLANE = new THREE.PlaneGeometry(1, 1);
+function textTexture(text, font, px){
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  x.font = font(px);
+  const w = Math.ceil(x.measureText(text).width), pad = Math.round(px * .35);
+  c.width = w + pad * 2; c.height = Math.round(px * 1.4);
+  x.font = font(px); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.fillText(text, c.width / 2, Math.round(px * .98));
+  const t = new THREE.CanvasTexture(c);
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
+  return {tex:t, aspect:c.width / c.height, ink:w / c.width};
+}
+function labelMesh(tt, h){
+  const mat = new THREE.ShaderMaterial({
+    uniforms:{uMap:{value:tt.tex}, uColor:{value:new THREE.Color()}, uAlpha:{value:0}, uH:{value:h}, uAspect:{value:tt.aspect}, uOff:{value:0},
+      uFocus:U.uFocus, uBlur:U.uBlur, uFogNear:U.uFogNear, uFogFar:U.uFogFar, uNear:U.uNear},
+    vertexShader:LABEL_VS, fragmentShader:LABEL_FS, transparent:true, depthWrite:false, depthTest:false});
+  const m = new THREE.Mesh(PLANE, mat); m.frustumCulled = false; m.renderOrder = 4; m.userData = tt; scene.add(m); return m;
+}
+function lineObj(vertexCount, order){
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(vertexCount * 3), col = new Float32Array(vertexCount * 4);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aColor', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
+  const m = new THREE.ShaderMaterial({uniforms:{uFogNear:U.uFogNear, uFogFar:U.uFogFar, uMul:{value:1}}, vertexShader:LINE_VS, fragmentShader:LINE_FS,
+    transparent:true, depthWrite:false, depthTest:false});
+  const o = new THREE.LineSegments(g, m); o.frustumCulled = false; o.renderOrder = order; scene.add(o);
+  return {o, pos, col, g, u:m.uniforms};
+}
+function pointObj(count, order, max){
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3), col = new Float32Array(count * 4), size = new Float32Array(count);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aColor', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aSize', new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage));
+  const m = new THREE.ShaderMaterial({uniforms:{uFogNear:U.uFogNear, uFogFar:U.uFogFar, uScale:U.uScale, uMul:{value:1}, uMax:{value:max}, uSoft:{value:0}},
+    vertexShader:POINT_VS, fragmentShader:POINT_FS, transparent:true, depthWrite:false, depthTest:false});
+  const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = order; scene.add(o);
+  return {o, pos, col, size, g, u:m.uniforms};
+}
+function dirty(o, ...names){ for (const n of names) o.g.attributes[n].needsUpdate = true; }
+
+// ---------- the graph, and when things happened
+const nMax = Math.max(...N.map(n => n.n));
+const heightFor = n => 1.15 + 2.7 * Math.sqrt(n / nMax);           // world height of a word's plane
+const H0 = N.map(n => heightFor(n.n));
+const NB = N.map(n => n.nb.map(([j, w]) => ({j, w})));
+const edgeOf = new Map(); E.forEach(([a, b], k) => { edgeOf.set(a + ':' + b, k); edgeOf.set(b + ':' + a, k); });
+const degree = new Float32Array(N.length); for (const [a, b, , s] of E){ degree[a] += s; degree[b] += s; }
+const degMax = Math.max(...degree);
+const adj = N.map(() => []); E.forEach(([a, b, w, s], k) => { adj[a].push({j:b, k, s}); adj[b].push({j:a, k, s}); });
+function thoughtTime(t){
+  const m = (+t.d.slice(0, 4) - MONTHS[0].y) * 12 + (+t.d.slice(5, 7) - 1) - MONTHS[0].m;
+  return m + (+t.d.slice(8, 10) - 1) / 31 + (+t.d.slice(11, 13)) / 744;
+}
+const tTime = T.map(thoughtTime);                                   // months since the start, 0 … 12
+const nodeTimes = N.map(() => []); T.forEach((t, k) => t.c.forEach(i => nodeTimes[i].push(tTime[k])));
+const edgeFirst = new Float32Array(E.length).fill(99), edgeTimes = E.map(() => []);
+T.forEach((t, ti) => { for (let x = 0; x < t.c.length; x++) for (let y = x + 1; y < t.c.length; y++){
+  const k = edgeOf.get(t.c[x] + ':' + t.c[y]); if (k === undefined) continue; edgeTimes[k].push(tTime[ti]); if (edgeFirst[k] === 99) edgeFirst[k] = tTime[ti]; } });
+function countUpTo(arr, t){ let lo = 0, hi = arr.length; while (lo < hi){ const m = (lo + hi) >> 1; if (arr[m] <= t) lo = m + 1; else hi = m; } return lo; }
+
+// skeletons for the star chart: each constellation's maximum spanning tree, plus the strongest bridges between them
+const isMST = new Uint8Array(E.length), isBridge = new Uint8Array(E.length);
+{
+  const parent = N.map((n, i) => i), find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  [...E.keys()].filter(k => N[E[k][0]].g === N[E[k][1]].g).sort((x, y) => E[y][3] - E[x][3]).forEach(k => {
+    const a = find(E[k][0]), b = find(E[k][1]); if (a !== b){ parent[a] = b; isMST[k] = 1; } });
+  const best = new Map();
+  E.forEach(([a, b, , s], k) => { const ga = N[a].g, gb = N[b].g; if (ga === gb) return;
+    const key = Math.min(ga, gb) + ':' + Math.max(ga, gb); if (!best.has(key) || E[best.get(key)][3] < s) best.set(key, k); });
+  const gp = G.map((g, i) => i), gf = i => gp[i] === i ? i : (gp[i] = gf(gp[i]));
+  [...best.values()].sort((x, y) => E[y][3] - E[x][3]).forEach(k => {
+    const a = gf(N[E[k][0]].g), b = gf(N[E[k][1]].g); if (a !== b){ gp[a] = b; isBridge[k] = 1; } });
+}
+const SIDE = N.map(n => (n.kind === 'person' || n.kind === 'place') ? -1 : 1);
+
+function shortestPath(a, b){
+  const dist = new Float64Array(N.length).fill(Infinity), prev = new Int32Array(N.length).fill(-1), done = new Uint8Array(N.length);
+  dist[a] = 0;
+  for (;;){
+    let u = -1, best = Infinity;
+    for (let i = 0; i < N.length; i++) if (!done[i] && dist[i] < best){ best = dist[i]; u = i; }
+    if (u < 0 || u === b) break;
+    done[u] = 1;
+    for (const {j, s} of adj[u]){ const d = dist[u] + 1 / (s + .03); if (d < dist[j]){ dist[j] = d; prev[j] = u; } }
+  }
+  if (!isFinite(dist[b])) return null;
+  const path = [b]; while (path[0] !== a) path.unshift(prev[path[0]]);
+  return path;
+}
+
+// ---------- layouts
+let R0 = 40, ANCH = [];
+function layoutCloud(){
+  const r = rng(7), k = G.length, gs = G.map(g => g.members.length);
+  const inter = [...Array(k)].map(() => new Float32Array(k));
+  for (const [a, b, , s] of E){ const ga = N[a].g, gb = N[b].g; if (ga !== gb){ inter[ga][gb] += s; inter[gb][ga] += s; } }
+  const A = fib(k).map(v => v.multiplyScalar(30));
+  const d = new V3();
+  for (let it = 0; it < 500; it++){
+    const step = .5 * (1 - it / 500) + .02;
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++){
+      d.subVectors(A[j], A[i]); const len = Math.max(d.length(), .1);
+      const want = 12 + 4.2 * (Math.sqrt(gs[i]) + Math.sqrt(gs[j]));
+      let f = len < want ? (len - want) * .6 : 0;
+      f += Math.min(inter[i][j], 1.2) * .2 * (len - want);
+      d.multiplyScalar(f / len * step); A[i].add(d); A[j].sub(d);
+    }
+    for (const a of A) a.multiplyScalar(.997);
+  }
+  const P = N.map(n => A[n.g].clone().add(randIn(r).multiplyScalar(2 + Math.sqrt(gs[n.g]))));
+  const F = N.map(() => new V3());
+  for (let it = 0; it < 420; it++){
+    const cool = 1 - it / 420;
+    for (const f of F) f.set(0, 0, 0);
+    for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++){
+      d.subVectors(P[j], P[i]); const l2 = Math.max(d.lengthSq(), .3), l = Math.sqrt(l2);
+      const rep = 3.2 * (H0[i] + H0[j]) * (H0[i] + H0[j]) / l2;
+      d.multiplyScalar(rep / l); F[i].sub(d); F[j].add(d);
+    }
+    for (const [a, b, , s] of E){
+      d.subVectors(P[b], P[a]); const l = Math.max(d.length(), .1);
+      const L = 2.5 + (H0[a] + H0[b]) * .9, same = N[a].g === N[b].g;
+      const f = (same ? .12 : .008) * (.4 + s * 3) * (l - L);
+      d.multiplyScalar(f / l); F[a].add(d); F[b].sub(d);
+    }
+    N.forEach((n, i) => F[i].add(d.subVectors(A[n.g], P[i]).multiplyScalar(.09)));
+    for (let i = 0; i < N.length; i++){ const f = F[i]; const l = f.length(); if (l > 2.5) f.multiplyScalar(2.5 / l); P[i].addScaledVector(f, .6 * cool + .05); }
+  }
+  const c = P.reduce((s, p) => s.add(p), new V3()).multiplyScalar(1 / P.length);
+  P.forEach(p => p.sub(c)); A.forEach(a => a.sub(c));
+  R0 = Math.max(...P.map(p => p.length())); ANCH = A;
+  return P;
+}
+function relaxOnSphere(dirs, want, iters, keep){
+  const d = new V3();
+  for (let it = 0; it < iters; it++){
+    for (let i = 0; i < dirs.length; i++) for (let j = i + 1; j < dirs.length; j++){
+      d.subVectors(dirs[j], dirs[i]); const l = d.length(), w = want(i, j);
+      if (l < w){ d.multiplyScalar((w - l) / (l + 1e-4) * .5); dirs[i].sub(d); dirs[j].add(d); }
+    }
+    dirs.forEach((v, i) => { v.normalize(); if (keep) keep(v, i); });
+  }
+  return dirs;
+}
+const SKY = 90;
+const HSTAR = N.map(n => (1.7 + 2.0 * Math.sqrt(n.n / nMax)) * 1.45);
+function layoutStars(PC){
+  const dirs = relaxOnSphere(PC.map(p => p.clone().normalize()), (i, j) => .019 * (HSTAR[i] + HSTAR[j]), 140);
+  return dirs.map(v => v.multiplyScalar(SKY));
+}
+const BRAIN = {rx:18, ry:15.5, rz:25};
+function brainSurface(dir, gap, out = new V3()){
+  const sx = dir.x >= 0 ? 1 : -1;
+  out.set(dir.x * BRAIN.rx, dir.y * BRAIN.ry, dir.z * BRAIN.rz);
+  if (out.y < 0) out.y *= .74;                           // flatter underside
+  out.y *= 1 + .1 * dir.z;                               // taller front
+  if (dir.z < -.55 && out.y < 0) out.y *= 1.25;
+  const g = 1 + .05 * Math.sin(dir.x * 9 + dir.y * 7) * Math.sin(dir.z * 11 - dir.y * 5) + .035 * Math.sin(dir.y * 17 + dir.z * 13);
+  out.multiplyScalar(g);
+  out.x += sx * gap;
+  return out;
+}
+function depthFor(i){ return 1.02 - .2 * Math.pow(degree[i] / degMax, .8); }   // the most connected words sit a little deeper
+function layoutShell(PC){
+  const dirs = relaxOnSphere(PC.map(p => p.clone().normalize()), (i, j) => .055 * (H0[i] + H0[j]), 120);
+  return dirs.map((v, i) => brainSurface(v, 1.8).multiplyScalar(depthFor(i)));
+}
+function layoutHemispheres(PC){
+  const dirs = PC.map((p, i) => { const v = p.clone().normalize(); v.x = SIDE[i] * (.3 + .7 * Math.abs(v.x)); return v.normalize(); });
+  relaxOnSphere(dirs, (i, j) => SIDE[i] === SIDE[j] ? .06 * (H0[i] + H0[j]) : 0, 120,
+    (v, i) => { if (Math.sign(v.x) !== SIDE[i] || Math.abs(v.x) < .12){ v.x = SIDE[i] * .12; v.normalize(); } });
+  return dirs.map((v, i) => brainSurface(v, 4.2).multiplyScalar(depthFor(i)));
+}
+let GLOBE = {centers:[], radii:[]};
+const NDIR = N.map(() => new V3());
+function layoutGlobes(PC){
+  const centers = ANCH.map(a => a.clone().multiplyScalar(1.6));
+  const radii = G.map(g => 5.5 + 2.4 * Math.sqrt(g.members.length));
+  const P = N.map(() => new V3());
+  G.forEach((g, gi) => {
+    const dirs = g.members.map(i => { const v = PC[i].clone().sub(ANCH[gi]); return v.lengthSq() < 1e-6 ? new V3(0, 1, 0) : v.normalize(); });
+    const want = .95 * Math.sqrt(4 * Math.PI / Math.max(g.members.length, 2));
+    relaxOnSphere(dirs, () => Math.min(want, 1.6), 160);
+    g.members.forEach((ni, k) => { P[ni].copy(dirs[k]).multiplyScalar(radii[gi]).add(centers[gi]); NDIR[ni].copy(dirs[k]); });
+  });
+  GLOBE = {centers, radii, dirs:NDIR};
+  return P;
+}
+
+const L = {};
+L.cloud = layoutCloud();
+L.stars = layoutStars(L.cloud);
+L.nebula = L.cloud;
+L.globes = layoutGlobes(L.cloud);
+L.shell = layoutShell(L.cloud);
+L.hemispheres = layoutHemispheres(L.cloud);
+L.neurons = L.cloud.map(p => p.clone().multiplyScalar(.85));
+L.growth = L.shell;
+L.v1 = L.cloud;
+L.v2 = L.globes;
+
+// thoughts as dots, per study
+function meanOf(P, t){ const p = new V3(); t.c.forEach(i => p.add(P[i])); return t.c.length ? p.multiplyScalar(1 / t.c.length) : p; }
+function dotsAt(P, pull, jitter, seed){
+  const r = rng(seed);
+  return T.map(t => (t.c.length ? meanOf(P, t).multiplyScalar(pull) : randIn(r).multiplyScalar(18)).add(randIn(r).multiplyScalar(jitter)));
+}
+const TP = {
+  cloud: dotsAt(L.cloud, .92, 1.6, 5),
+  stars: (() => { const r = rng(15); return T.map(t => (t.c.length ? meanOf(L.stars, t) : randIn(r)).normalize()
+    .multiplyScalar(SKY * (1.12 + r() * .12)).add(randIn(r).multiplyScalar(4))); })(),
+  globes: dotsAt(L.globes, 1, 1.2, 8),
+  shell: dotsAt(L.shell, .7, 1.4, 6),
+  hemispheres: dotsAt(L.hemispheres, .7, 1.4, 7),
+  neurons: dotsAt(L.neurons, 1, 2.4, 9)};
+TP.nebula = TP.cloud; TP.growth = TP.shell; TP.v1 = TP.cloud; TP.v2 = TP.globes;
+
+// the field: one set of 4800 particles that becomes dust, a sky, nebulae, globe skins or the brain's surface
+const NF = 4800;
+const FIELD = {};
+function fieldFor(m){
+  if (FIELD[m]) return FIELD[m];
+  const r = rng(m.length * 31 + 3), pos = new Float32Array(NF * 3), size = new Float32Array(NF), alpha = new Float32Array(NF), tone = new Float32Array(NF);
+  const gi = new Int16Array(NF), dir = new Float32Array(NF * 3), jit = new Float32Array(NF), birth = new Float32Array(NF);
+  const p = new V3();
+  const groupWeight = G.map(g => g.members.reduce((s, i) => s + N[i].n, 0)), gw = groupWeight.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < NF; i++){
+    let sz = .12, al = .3, tn = .2;
+    if (m === 'cloud' || m === 'neurons' || m === 'v1'){ p.copy(randIn(r).multiplyScalar(R0 * 1.5)); sz = .08 + r() * .1; al = m === 'cloud' ? .25 : .12; }
+    else if (m === 'stars'){ p.copy(randIn(r).normalize().multiplyScalar(SKY * (1.25 + r() * .2))); sz = r() < .04 ? .3 : .07 + r() * .14; al = .4 + r() * .6; tn = r() * .3; }
+    else if (m === 'nebula'){
+      let x = r() * gw, g = 0; while (x > groupWeight[g]){ x -= groupWeight[g]; g++; }
+      const mem = G[g].members, tot = mem.reduce((s, j) => s + N[j].n, 0); let y = r() * tot, j = 0; while (y > N[mem[j]].n){ y -= N[mem[j]].n; j++; }
+      const c = L.cloud[mem[Math.min(j, mem.length - 1)]];
+      p.set(c.x + gauss(r) * 2.6, c.y + gauss(r) * 2.6, c.z + gauss(r) * 2.6);
+      sz = 1.6 + r() * 3; al = .07 + r() * .08; tn = .35 + r() * .65;
+    }
+    else if (m === 'globes' || m === 'v2'){
+      const w = G.map((g, gi) => GLOBE.radii[gi] ** 2), tw = w.reduce((a, b) => a + b, 0);
+      let x = r() * tw, g = 0; while (x > w[g]){ x -= w[g]; g++; }
+      p.copy(randIn(r).normalize().multiplyScalar(GLOBE.radii[g] * (.99 + r() * .02))).add(GLOBE.centers[g]); sz = .45 + r() * .3; al = .75; tn = .55;
+      if (m === 'v2'){ sz = .32 + r() * .26; al = .6; tn = .2 + .7 * ((g * .618) % 1);
+        const dv = p.clone().sub(GLOBE.centers[g]); gi[i] = g; jit[i] = dv.length() / GLOBE.radii[g]; dv.normalize();
+        dir.set([dv.x, dv.y, dv.z], i * 3); birth[i] = r(); }
+    }
+    else {   // brain shells
+      const gap = m === 'hemispheres' ? 4.2 : 1.8;
+      if (i % 6 === 0){ const v = randIn(r).normalize(); p.set(v.x * 11, v.y * 5.5 - 10.5, v.z * 7 - 16); }
+      else brainSurface(randIn(r).normalize(), gap, p).multiplyScalar(.96 + r() * .08);
+      sz = .16 + r() * .16; al = .7; tn = .35;
+    }
+    pos.set([p.x, p.y, p.z], i * 3); size[i] = sz; alpha[i] = al; tone[i] = tn;
+  }
+  return FIELD[m] = m === 'v2' ? {pos, size, alpha, tone, gi, dir, jit, birth} : {pos, size, alpha, tone};
+}
+
+// per-study looks
+const LOOK = {
+  v2:          {edges:1, dots:.6, field:1, somas:1, grat:0, arbors:0, groups:1, hemi:0, off:0, back:0, inside:0, soft:0, cards:1, fov:46, lodN:30, timeline:1, dend:1, real:1, dothover:1, quiet:1},
+  v1:          {edges:1, dots:.6, field:1, somas:1, grat:0, arbors:0, groups:1, hemi:0, off:0, back:0, inside:0, soft:0, cards:1, fov:42, lodN:45, timeline:1, dend:1, real:1, dothover:1, quiet:1},
+  cloud:       {edges:1, dots:.8, field:1, somas:0, grat:0, arbors:0, groups:1, hemi:0, off:0, back:0, inside:0, soft:0, cards:1, fov:42, lodN:45},
+  stars:       {edges:1, dots:.5, field:1, somas:1, grat:1, arbors:0, groups:1, hemi:0, off:1, back:0, inside:1, soft:0, cards:0, fov:62, lodN:0},
+  nebula:      {edges:1, dots:.5, field:1, somas:.8, grat:0, arbors:0, groups:1, hemi:0, off:0, back:0, inside:0, soft:1, cards:0, fov:42, lodN:45},
+  globes:      {edges:1, dots:.8, field:1, somas:0, grat:0, arbors:0, groups:1, hemi:0, off:0, back:0, inside:0, soft:0, cards:0, fov:46, lodN:0},
+  shell:       {edges:1, dots:1, field:1, somas:0, grat:0, arbors:0, groups:0, hemi:0, off:0, back:1, inside:0, soft:0, cards:0, fov:42, lodN:22},
+  hemispheres: {edges:1, dots:1, field:1, somas:0, grat:0, arbors:0, groups:0, hemi:1, off:0, back:1, inside:0, soft:0, cards:0, fov:42, lodN:22},
+  neurons:     {edges:1, dots:.45, field:1, somas:1, grat:0, arbors:1, groups:0, hemi:0, off:0, back:0, inside:0, soft:0, cards:0, fov:42, lodN:30, timeline:1, dend:1},
+  growth:      {edges:1, dots:1, field:1, somas:0, grat:0, arbors:0, groups:0, hemi:0, off:0, back:1, inside:0, soft:0, cards:0, fov:42, lodN:0, timeline:1, autoplay:1}};
+const timed = () => !!LOOK[S.mode].timeline;
+const edgeBase = E.map(([a, b, , s]) => (.08 + .42 * clamp(s / .4, 0, 1)) * (N[a].g === N[b].g ? 1 : .3));
+function edgeVisFor(m, k){
+  const [a, b, , s] = E[k], strength = clamp(s / .4, 0, 1), intra = N[a].g === N[b].g;
+  switch (m){
+    case 'cloud': return edgeBase[k];
+    case 'stars': return isMST[k] ? .75 + .5 * strength : isBridge[k] ? .6 : 0;
+    case 'nebula': return 0;
+    case 'globes': return intra ? .12 : .06 + .22 * strength;
+    case 'v2': return intra ? .18 + .5 * strength : .05 + .2 * strength;
+    case 'hemispheres': return SIDE[a] !== SIDE[b] ? .14 + .5 * strength : edgeBase[k] * 2;
+    case 'neurons': case 'v1': return .18 + .5 * strength;
+    default: return edgeBase[k] * 2.4;
+  }
+}
+const strengthOf = E.map(([, , , s]) => clamp(s / .4, 0, 1));
+const perp = E.map((e, k) => { const r = rng(k + 101); return randIn(r).normalize(); });
+function ctrlFor(m, k, pa, pb, out){
+  const [a, b] = E[k];
+  out.addVectors(pa, pb).multiplyScalar(.5);
+  const dist = pa.distanceTo(pb);
+  switch (m){
+    case 'cloud': case 'nebula': return out.multiplyScalar(.93);
+    case 'stars': return out;
+    case 'globes': case 'v2': {
+      const ga = N[a].g, gb = N[b].g;
+      if (ga === gb) return out.sub(GLOBE.centers[ga]).multiplyScalar(.6).add(GLOBE.centers[ga]);
+      return out.addVectors(GLOBE.centers[ga], GLOBE.centers[gb]).multiplyScalar(.5);   // every link between two globes shares one waist: a bundle
+    }
+    case 'hemispheres':
+      if (SIDE[a] !== SIDE[b]) return out.set(0, 6, out.z * .35);                         // through the bridge in the middle
+      return out.lerp(new V3(SIDE[a] * 12, 0, out.z * .5), .55);
+    case 'neurons': case 'v1': {
+      const d = new V3().subVectors(pb, pa), p = new V3().crossVectors(d, perp[k]).normalize();
+      return out.addScaledVector(p, dist * .22 * (perp[k].x > 0 ? 1 : -1));
+    }
+    default: return out.multiplyScalar(1 - (.3 + .55 * clamp(dist / 28, 0, 1)));     // brain fibres dip through the middle
+  }
+}
+function heightsFor(m, i){ return m === 'stars' ? HSTAR[i] : H0[i]; }
+
+// ---------- state
+const S = {lastAny:performance.now(), thought:-1, hidden:new Set(), kanchor:-1, kidx:-1, mode:'cloud', picked:[], hover:-1, kinds:new Set(KINDS.map(k => k.id)), query:'', path:null, gt:12, playing:false, gtPrev:12};
+const cur = N.map((n, i) => L.cloud[i].clone()), goal = N.map((n, i) => L.cloud[i].clone());
+const alpha = new Float32Array(N.length), goalAlpha = new Float32Array(N.length).fill(1);
+const Hc = H0.slice(), Hg = H0.slice();
+const timeVis = new Float32Array(N.length).fill(1);
+const tCur = T.map((t, i) => TP.cloud[i].clone()); let tGoal = TP.cloud;
+const dotVis = new Float32Array(T.length).fill(1);
+const ctrlCur = E.map(([a, b], k) => ctrlFor('cloud', k, L.cloud[a], L.cloud[b], new V3())), ctrlGoal = ctrlCur.map(v => v.clone());
+const eVis = new Float32Array(E.length), eGoal = new Float32Array(E.length), eTime = new Float32Array(E.length).fill(1);
+const mix = {...LOOK.cloud, edges:0, field:0, groups:0, dend:0, real:0}, mixGoal = {...LOOK.cloud, dend:0, real:0};
+const fCur = {pos:new Float32Array(NF * 3), size:new Float32Array(NF), alpha:new Float32Array(NF), tone:new Float32Array(NF)};
+let fGoal = fieldFor('cloud'); fCur.pos.set(fGoal.pos); fCur.size.set(fGoal.size); fCur.tone.set(fGoal.tone);
+
+// ---------- scene objects (words are built after the fonts load)
+let words = [], groupLabels = [], hemiLabels = [], cards = [];
+const SEG = 12;
+const edges = lineObj(E.length * SEG * 2, 1);
+const field = pointObj(NF, 0, 90);
+const dots = pointObj(T.length, 2, 22);
+const somas = pointObj(N.length, 3, 30);
+const PULSES = 64, pulses = pointObj(PULSES, 5, 24);
+const pulseState = [...Array(PULSES)].map(() => ({life:0}));
+// a celestial grid for the star chart
+const GRAT = []; {
+  const R = SKY * 1.12;
+  for (let lat = -60; lat <= 60; lat += 30) for (let s = 0; s < 96; s++) for (const q of [s, s + 1]){
+    const a = q / 96 * Math.PI * 2, y = Math.sin(lat * Math.PI / 180), c = Math.cos(lat * Math.PI / 180); GRAT.push(Math.cos(a) * c * R, y * R, Math.sin(a) * c * R); }
+  for (let lon = 0; lon < 180; lon += 30) for (let s = 0; s < 96; s++) for (const q of [s, s + 1]){
+    const a = q / 96 * Math.PI * 2, o = lon * Math.PI / 180; GRAT.push(Math.cos(a) * Math.cos(o) * R, Math.sin(a) * R, Math.cos(a) * Math.sin(o) * R); }
+}
+const grat = lineObj(GRAT.length / 3, 0); grat.pos.set(GRAT); dirty(grat, 'position');
+// branches around each neuron
+const ARB = []; {
+  const r = rng(5);
+  N.forEach((n, i) => {
+    const c = L.neurons[i], count = 4 + Math.round(4 * Math.sqrt(n.n / nMax));
+    for (let b = 0; b < count; b++){
+      const dir = randIn(r).normalize(), len = 1.4 + r() * 2.2 + .7 * H0[i];
+      const p1 = c.clone().addScaledVector(dir, len * .5).add(randIn(r).multiplyScalar(.4));
+      const p2 = p1.clone().addScaledVector(dir.clone().add(randIn(r).multiplyScalar(.5)).normalize(), len * .5);
+      const t1 = p2.clone().addScaledVector(dir.clone().add(randIn(r).multiplyScalar(.9)).normalize(), len * .35);
+      const t2 = p2.clone().addScaledVector(dir.clone().add(randIn(r).multiplyScalar(.9)).normalize(), len * .35);
+      for (const [x, y, a] of [[c, p1, .9], [p1, p2, .6], [p2, t1, .35], [p2, t2, .35]]) ARB.push([x, y, a, i]);
+    }
+  });
+}
+const arbors = lineObj(ARB.length * 2, 1);
+ARB.forEach(([x, y], k) => arbors.pos.set([x.x, x.y, x.z, y.x, y.y, y.z], k * 6)); dirty(arbors, 'position');
+
+// ---------- theme
+const C = {}, CSSV = {};
+function readTheme(){
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  for (const k of ['paper', 'ink', 'blue', 'mist', 'quiet', 'line']){ CSSV[k] = css('--' + k); if (k !== 'line') C[k] = new THREE.Color(CSSV[k]); }
+  C.dark = C.paper.r + C.paper.g + C.paper.b < 1.2;
+  C.lineBase = C.dark ? C.blue : C.ink;
+  C.dust = C.dark ? C.mist.clone().lerp(C.blue, .35) : C.quiet;
+  renderer.setClearColor(C.paper, 1);
+  const blend = C.dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+  for (const o of [edges, grat, arbors, dots, field, somas, pulses]){ o.o.material.blending = blend; o.o.material.needsUpdate = true; }
+  for (let v = 0; v < GRAT.length / 3; v++) grat.col.set([C.lineBase.r, C.lineBase.g, C.lineBase.b, C.dark ? .22 : .12], v * 4);
+  ARB.forEach(([, , a], k) => { for (let q = 0; q < 2; q++) arbors.col.set([C.lineBase.r, C.lineBase.g, C.lineBase.b, a * (C.dark ? .45 : .3)], (k * 2 + q) * 4); });
+  dirty(grat, 'aColor'); dirty(arbors, 'aColor');
+  $('theme').textContent = C.dark ? 'light' : 'dark';
+  if (cards.length) buildCards();
+}
+$('theme').addEventListener('click', () => { document.documentElement.dataset.theme = C.dark ? 'light' : 'dark'; });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTheme);
+new MutationObserver(readTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+
+// ---------- emphasis: what the hover, the pick or the path lights up
+const emph = new Float32Array(N.length);
+const goalColor = N.map(() => 'ink');
+let active = [], related = new Set(), pathEdges = new Set();
+function computeGoals(){
+  active = S.picked.length ? S.picked : (S.hover >= 0 ? [S.hover] : []);
+  related = new Set(); pathEdges = new Set();
+  for (const a of active) for (const {j} of NB[a].slice(0, 14)) related.add(j);
+  if (S.path){ S.path.forEach(i => related.add(i)); for (let x = 0; x + 1 < S.path.length; x++) pathEdges.add(edgeOf.get(S.path[x] + ':' + S.path[x + 1])); }
+  const q = S.query.trim().toLowerCase();
+  N.forEach((n, i) => {
+    let a = S.hidden.has(i) ? 0 : 1;
+    if (!S.kinds.has(n.kind)) a *= .05;
+    if (q && !(n.name.toLowerCase().includes(q) || n.forms.some(f => f.toLowerCase().includes(q)))) a *= .1;
+    let e = 1, col = 'ink';
+    if (active.length){
+      if (active.includes(i) || (S.path && S.path.includes(i))){ e = 2; col = 'blue'; }
+      else if (related.has(i)) e = 1;
+      else { e = 0; a *= S.picked.length ? .2 : .4; col = 'quiet'; }
+    }
+    if (i === S.hover) col = 'blue';
+    emph[i] = e; goalAlpha[i] = a; goalColor[i] = col;
+  });
+}
+
+// ---------- studies
+function setMode(m, fly = true){
+  S.mode = m;
+  renderSwitcher();
+  try { localStorage.setItem('space-study-4', m); } catch {}
+  if (location.hash !== '#' + m) history.replaceState(null, '', '#' + m);
+  L[m].forEach((p, i) => { goal[i].copy(p); Hg[i] = heightsFor(m, i); });
+  E.forEach(([a, b], k) => { ctrlFor(m, k, L[m][a], L[m][b], ctrlGoal[k]); eGoal[k] = edgeVisFor(m, k); });
+  tGoal = TP[m]; fGoal = fieldFor(m);
+  Object.assign(mixGoal, {dend:0, real:0}, LOOK[m]);
+  $('scrub').hidden = !LOOK[m].timeline; $('app').classList.toggle('timed', !!LOOK[m].timeline);
+  $('moment').classList.toggle('lift', !!LOOK[m].timeline);
+  if (LOOK[m].autoplay && !reduced.matches){ S.gt = 0; S.gtPrev = 0; S.playing = true; } else { S.gt = 12; S.gtPrev = 12; S.playing = false; }
+  growthCursor = countUpTo(tTime, S.gt);
+  if (fly) resetView();
+  if (!LOOK[m].cards) clearCards(); else buildCards();
+  renderBrief(); computeGoals(); updateMoment(); syncScrub();
+}
+function resetView(){
+  const g = ctl.g, m = S.mode;
+  g.t.set(0, 0, 0); g.fov = LOOK[m].fov;
+  if (m === 'cloud' || m === 'nebula' || m === 'v1'){ g.r = R0 * 2.5; g.ph = 1.2; }
+  if (m === 'globes'){ g.r = R0 * 3.3; g.ph = 1.15; }
+  if (m === 'v2'){ g.r = globeExtent() * 2.35; g.ph = 1.15; }
+  if (m === 'stars'){ const v = biggestGroupDir(); g.th = near(ctl.th, Math.atan2(-v.x, -v.z)); g.ph = Math.acos(clamp(-v.y, -1, 1)); g.r = 40; }
+  if (m === 'shell' || m === 'growth'){ g.r = 86; g.ph = 1.3; g.th = near(ctl.th, 1.15); }
+  if (m === 'hemispheres'){ g.r = 92; g.ph = 1.05; g.th = near(ctl.th, 0); }
+  if (m === 'neurons'){ g.r = R0 * 2.1; g.ph = 1.2; }
+}
+function globeExtent(){ return Math.max(...GLOBE.centers.map((c, g) => c.length() + GLOBE.radii[g])); }
+function near(from, to){ return from + ((to - from + Math.PI * 3) % (Math.PI * 2) - Math.PI); }
+function biggestGroupDir(){ return groupCentre(0, L.stars).normalize(); }
+
+function setPicked(list, fly = true){
+  S.picked = list; S.thought = -1;
+  S.path = list.length === 2 ? shortestPath(list[0], list[1]) : null;
+  if (list.length && $('brief').dataset.collapsed !== 'true'){ $('brief').dataset.collapsed = 'true'; renderBrief(); }
+  if (fly && list.length) flyTo(list[list.length - 1]);
+  computeGoals(); renderPanel(); updateMoment(); buildCards();
+}
+function flyTo(i){
+  const g = ctl.g, p = goal[i], m = S.mode;
+  if (m === 'cloud' || m === 'v1'){ g.t.copy(p); g.r = 34; }
+  if (m === 'nebula' || m === 'neurons'){ g.t.copy(p); g.r = 52; }
+  if (m === 'stars'){ const v = p.clone().normalize(); g.th = near(ctl.th, Math.atan2(-v.x, -v.z)); g.ph = clamp(Math.acos(clamp(-v.y, -1, 1)), .2, 2.9); g.fov = 46; }
+  if (m === 'globes'){ const gi = N[i].g, v = p.clone().sub(GLOBE.centers[gi]).normalize().negate();
+    g.t.copy(GLOBE.centers[gi]); g.r = GLOBE.radii[gi] * .35; g.th = near(ctl.th, Math.atan2(v.x, v.z)); g.ph = clamp(Math.acos(clamp(v.y, -1, 1)), .3, 2.8); }
+  if (m === 'v2'){ const v = p.clone().sub(GLOBE.centers[N[i].g]).normalize();
+    g.t.copy(p); g.r = 34; g.th = near(ctl.th, Math.atan2(v.x, v.z)); g.ph = clamp(Math.acos(clamp(v.y, -1, 1)), .3, 2.8); }
+  if (m === 'shell' || m === 'hemispheres' || m === 'growth'){
+    g.th = near(ctl.th, Math.atan2(p.x, p.z)); g.ph = clamp(Math.acos(clamp(p.y / p.length(), -1, 1)), .35, 2.6); g.r = 72; }
+}
+function flyToGroup(gi){
+  const g = ctl.g, m = S.mode;
+  if (m === 'stars'){ const v = groupCentre(gi, cur).normalize(); g.th = near(ctl.th, Math.atan2(-v.x, -v.z)); g.ph = clamp(Math.acos(clamp(-v.y, -1, 1)), .2, 2.9); g.fov = 48; return; }
+  if (m === 'globes' || m === 'v2'){ g.t.copy(GLOBE.centers[gi]); g.r = GLOBE.radii[gi] * .35; return; }
+  g.t.copy(groupCentre(gi, cur)); g.r = 48;
+}
+
+// ---------- camera: orbits a point, or (star chart) stands in the middle and looks out
+const ctl = {t:new V3(), th:.7, ph:1.2, r:200, fov:42, g:{t:new V3(), th:.7, ph:1.2, r:105, fov:42}, last:0};
+const camDir = new V3(), camPos = new V3(), camLook = new V3(), inPos = new V3(), inLook = new V3();
+function updateCamera(dt, now){
+  const k = reduced.matches ? 1 : 1 - Math.exp(-dt * 4.5);
+  if (!reduced.matches && now - ctl.last > 3000 && !S.dragging && S.mode !== 'growth' && (!LOOK[S.mode].quiet || now - S.lastAny < 60000)) ctl.g.th += dt * (mix.inside > .5 ? .012 : .03);
+  ctl.t.lerp(ctl.g.t, k); ctl.th += (ctl.g.th - ctl.th) * k; ctl.ph += (ctl.g.ph - ctl.ph) * k; ctl.r += (ctl.g.r - ctl.r) * k; ctl.fov += (ctl.g.fov - ctl.fov) * k;
+  const s = Math.sin(ctl.ph);
+  camDir.set(s * Math.sin(ctl.th), Math.cos(ctl.ph), s * Math.cos(ctl.th));
+  camPos.copy(ctl.t).addScaledVector(camDir, ctl.r); camLook.copy(ctl.t);
+  inPos.set(0, 0, 0); inLook.copy(camDir).multiplyScalar(-50);
+  camera.position.copy(camPos).lerp(inPos, mix.inside);
+  camera.lookAt(camLook.lerp(inLook, mix.inside));
+  if (Math.abs(camera.fov - ctl.fov) > .01){ camera.fov = ctl.fov; camera.updateProjectionMatrix(); }
+  camera.updateMatrixWorld();
+}
+
+// ---------- hit testing in screen space (the words are billboards)
+const tmp = new V3();
+function project(p){
+  tmp.copy(p).applyMatrix4(camera.matrixWorldInverse);
+  const depth = -tmp.z, h = canvas.clientHeight, f = h / (2 * Math.tan(camera.fov * Math.PI / 360));
+  return {depth, x:canvas.clientWidth / 2 - viewOff + tmp.x / depth * f, y:h / 2 - viewOffY - tmp.y / depth * f, f};
+}
+function hitWord(mx, my){
+  let best = -1, bd = Infinity;
+  words.forEach((w, i) => {
+    if (w.material.uniforms.uAlpha.value < .12) return;
+    const p = project(cur[i]); if (p.depth < 2) return;
+    const hp = Hc[i] * p.f / p.depth, wp = hp * w.userData.aspect * w.userData.ink;
+    const cx = p.x + mix.off * (.5 * hp * w.userData.aspect + .1 * hp);
+    if (Math.abs(mx - cx) < wp / 2 + 3 && Math.abs(my - p.y) < hp * .34 + 3 && p.depth < bd){ bd = p.depth; best = i; }
+  });
+  return best;
+}
+function hitLabel(list, mx, my){
+  let best = -1;
+  list.forEach((m, gi) => {
+    if (m.material.uniforms.uAlpha.value < .2) return;
+    const p = project(m.position); if (p.depth < 2) return;
+    const hp = m.material.uniforms.uH.value * p.f / p.depth, wp = hp * m.userData.aspect * m.userData.ink;
+    if (Math.abs(mx - p.x) < wp / 2 && Math.abs(my - p.y) < hp * .34) best = gi;
+  });
+  return best;
+}
+function hitDot(mx, my){
+  let best = -1, bd = 8;
+  T.forEach((t, k) => {
+    if (dots.col[k * 4 + 3] < .08) return;
+    const p = project(tCur[k]); if (p.depth < 2) return;
+    const d = Math.hypot(mx - p.x, my - p.y); if (d < bd){ bd = d; best = k; }
+  });
+  return best;
+}
+function firstWords(t, n = 9){ const w = t.t.split(/\s+/); return esc(w.slice(0, n).join(' ')) + (w.length > n ? ' …' : ''); }
+function openThought(k){
+  const idx = pickedThoughts().indexOf(T[k]);
+  if (S.picked.length && idx >= 0 && idx < shown){ flashThought(idx); return; }
+  S.picked = []; S.path = null; S.thought = k; clearCards(); computeGoals(); renderPanel(); updateMoment();
+}
+function hitCard(mx, my){
+  let best = -1;
+  cards.forEach((c, k) => {
+    if (c.sprite.material.opacity < .3) return;
+    const p = project(c.sprite.position); if (p.depth < 2) return;
+    const w = c.sprite.scale.x * p.f / p.depth, h = c.sprite.scale.y * p.f / p.depth;
+    if (Math.abs(mx - p.x) < w / 2 && Math.abs(my - p.y) < h / 2) best = k;
+  });
+  return best;
+}
+
+// ---------- input
+const pointers = new Map(); let down = null, pinch = 0;
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, {x:e.offsetX, y:e.offsetY});
+  down = {x:e.offsetX, y:e.offsetY, moved:false}; ctl.last = performance.now();
+  if (pointers.size === 2){ const [a, b] = [...pointers.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); }
+});
+canvas.addEventListener('pointermove', e => {
+  S.lastAny = performance.now();
+  const prev = pointers.get(e.pointerId);
+  if (prev && down){
+    const dx = e.offsetX - prev.x, dy = e.offsetY - prev.y;
+    prev.x = e.offsetX; prev.y = e.offsetY;
+    if (pointers.size === 1){
+      if (Math.hypot(e.offsetX - down.x, e.offsetY - down.y) > 4){ down.moved = true; S.dragging = true; canvas.classList.add('drag'); }
+      const inv = mix.inside > .5 ? -.55 : 1;                              // inside the sky you grab the sky, gently
+      if (down.moved){ ctl.g.th -= dx * .006 * inv; ctl.g.ph = clamp(ctl.g.ph - dy * .006 * inv, .12, Math.PI - .12); }
+    } else if (pointers.size === 2){
+      const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch) zoom((pinch - d) * 4); pinch = d; down.moved = true;
+    }
+    ctl.last = performance.now(); hideTip(); return;
+  }
+  hover(e.offsetX, e.offsetY);
+});
+function endPointer(e){
+  const wasClick = down && !down.moved && pointers.size === 1;
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0){ S.dragging = false; canvas.classList.remove('drag'); if (wasClick) click(e); down = null; pinch = 0; }
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); if (!pointers.size){ down = null; S.dragging = false; } });
+canvas.addEventListener('pointerleave', () => { if (!pointers.size){ setHover(-1); hideTip(); } });
+canvas.addEventListener('wheel', e => { e.preventDefault(); S.lastAny = performance.now(); zoom(e.deltaY * (e.deltaMode ? 30 : 1)); ctl.last = performance.now(); }, {passive:false});
+function zoom(dy){
+  if (mix.inside > .5) ctl.g.fov = clamp(ctl.g.fov * Math.exp(dy * .001), 22, 80);
+  else ctl.g.r = clamp(ctl.g.r * Math.exp(dy * .0012), 6, Math.max(240, R0 * 5));
+}
+const groupsClickable = () => mix.groups > .3 && groupLabels.some(m => m.material.uniforms.uAlpha.value > .2);
+function click(e){
+  const c = hitCard(e.offsetX, e.offsetY);
+  if (c >= 0){ flashThought(c); return; }
+  const i = hitWord(e.offsetX, e.offsetY);
+  if (i >= 0){
+    if (e.shiftKey || e.metaKey) setPicked(S.picked.includes(i) ? S.picked.filter(x => x !== i) : [...S.picked, i], false);
+    else setPicked([i]);
+    return;
+  }
+  const g = groupsClickable() ? hitLabel(groupLabels, e.offsetX, e.offsetY) : -1;
+  if (g >= 0){ flyToGroup(g); return; }
+  const d = LOOK[S.mode].dothover ? hitDot(e.offsetX, e.offsetY) : -1;
+  if (d >= 0){ openThought(d); return; }
+  if (S.picked.length || S.thought >= 0){ S.thought = -1; setPicked([], false); }
+}
+canvas.addEventListener('dblclick', e => {
+  if (hitCard(e.offsetX, e.offsetY) < 0) return;
+  showTip(e.offsetX, e.offsetY, '<b>in the app</b> <span>· this opens the thought in flow</span>'); setTimeout(hideTip, 1800);
+});
+let toastTimer = 0;
+function hideConcept(i){
+  S.hidden.add(i);
+  if (S.picked.includes(i)) setPicked(S.picked.filter(x => x !== i), false); else { computeGoals(); renderPanel(); }
+  const t = $('toast'); t.hidden = false;
+  t.innerHTML = `<span>${esc(N[i].name)} is hidden from space and the concept lists. your text keeps its underline.</span><button type="button" id="undoHide">undo</button>`;
+  $('undoHide').onclick = () => { S.hidden.delete(i); computeGoals(); renderPanel(); t.hidden = true; syncUnhide(); };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 7000);
+  syncUnhide();
+}
+function syncUnhide(){ const b = $('unhide'); b.hidden = !S.hidden.size; b.textContent = `${S.hidden.size} hidden · show`; }
+$('unhide').addEventListener('click', () => { S.hidden.clear(); computeGoals(); renderPanel(); syncUnhide(); $('toast').hidden = true; });
+canvas.addEventListener('contextmenu', e => {
+  const i = hitWord(e.offsetX, e.offsetY); if (i < 0) return;
+  e.preventDefault(); hideConcept(i);
+});
+function setHover(i){ if (i !== S.hover){ S.hover = i; computeGoals(); updateMoment(); } }
+function hover(x, y){
+  const c = hitCard(x, y);
+  const i = c >= 0 ? -1 : hitWord(x, y);
+  setHover(i);
+  const g = i < 0 && c < 0 && groupsClickable() ? hitLabel(groupLabels, x, y) : -1;
+  const d = i < 0 && c < 0 && g < 0 && LOOK[S.mode].dothover ? hitDot(x, y) : -1;
+  canvas.classList.toggle('hot', i >= 0 || g >= 0 || c >= 0 || d >= 0);
+  if (d >= 0){ showTip(x, y, `<b>${dateLabel(T[d].d)}</b> <span>· ${firstWords(T[d])}</span>`); return; }
+  if (c >= 0) showTip(x, y, `<b>${dateLabel(cards[c].t.d)}</b> <span>· show in the list</span>`);
+  else if (i >= 0) showTip(x, y, tipFor(i));
+  else if (g >= 0) showTip(x, y, `<b>${esc(G[g].name)}</b> <span>· ${G[g].members.length} concepts · ${S.mode === 'globes' ? 'step inside' : 'go there'}</span>`);
+  else hideTip();
+}
+function tipFor(i){
+  const n = N[i], kind = n.kind === 'emotion' ? 'feeling' : n.kind;
+  const base = S.picked.length && !S.picked.includes(i) ? S.picked[S.picked.length - 1] : -1;
+  if (base >= 0){
+    const both = T.filter(t => t.c.includes(i) && t.c.includes(base)).length;
+    return `<b>${esc(N[base].name)} + ${esc(n.name)}</b> <span>· ${both} thought${both === 1 ? '' : 's'} together · shift-click for the path</span>`;
+  }
+  if (timed() && S.gt < 11.99){ const c = countUpTo(nodeTimes[i], S.gt); return `<b>${esc(n.name)}</b> <span>· ${c} thought${c === 1 ? '' : 's'} so far</span>`; }
+  return `<b>${esc(n.name)}</b> <span>· ${kind} · ${n.n} thoughts</span>`;
+}
+const tip = $('tip');
+function showTip(x, y, html){ tip.innerHTML = html; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.style.opacity = 1; }
+function hideTip(){ tip.style.opacity = 0; }
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'Escape'){ S.kanchor = -1; S.kfocus = -1; if (S.picked.length || S.thought >= 0){ S.thought = -1; setPicked([], false); } else resetView(); }
+  const k = '1234567890'.indexOf(e.key); if (k >= 0) setMode(STUDIES[k].id);
+  if (e.key === ' ' && timed()){ e.preventDefault(); togglePlay(); }
+  S.lastAny = performance.now();
+  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && (document.activeElement === canvas || document.activeElement === document.body)){
+    e.preventDefault();
+    if (S.kanchor < 0){ S.kanchor = S.picked.length ? S.picked[S.picked.length - 1] : 0; S.kidx = -1; }
+    const list = NB[S.kanchor].map(x => x.j).filter(j => !S.hidden.has(j) && S.kinds.has(N[j].kind));
+    if (!list.length) return;
+    S.kidx = (S.kidx + 1 + (e.key === 'ArrowRight' ? 1 : -1) + list.length + 1) % (list.length + 1) - 1;   // -1 is the anchor itself
+    const f = S.kidx < 0 ? S.kanchor : list[S.kidx];
+    S.kfocus = f; setHover(f); if (S.mode === 'v1' || S.mode === 'v2' || S.mode === 'cloud') ctl.g.t.copy(goal[f]);
+    showTip(canvas.clientWidth / 2 - viewOff + 20, canvas.clientHeight / 2 + 24, tipFor(f) + (f === S.kanchor ? ' <span>· arrows walk its links</span>' : ' <span>· return picks</span>'));
+  }
+  if (e.key === 'Enter' && S.kfocus >= 0 && document.activeElement !== $('find')){ setPicked([S.kfocus]); S.kanchor = S.kfocus; S.kidx = -1; hideTip(); }
+});
+
+// ---------- chrome
+$('stats').textContent = `synthetic journal · ${N.length} concepts · ${E.length} links · ${T.length} thoughts · ${G.length} constellations`;
+function renderSwitcher(){
+  const fam = STUDIES.find(s => s.id === S.mode).family;
+  $('families').innerHTML = FAMILIES.map(f => `<button type="button" data-fam="${f.id}" aria-pressed="${f.id === fam}">${esc(f.name)}</button>`).join('');
+  $('variants').innerHTML = STUDIES.filter(s => s.family === fam).map(s => `<button type="button" data-id="${s.id}" aria-pressed="${s.id === S.mode}">${esc(s.name)}</button>`).join('');
+}
+$('families').addEventListener('click', e => { const b = e.target.closest('[data-fam]'); if (!b) return;
+  const first = STUDIES.find(s => s.family === b.dataset.fam); if (first.family !== STUDIES.find(s => s.id === S.mode).family) setMode(first.id); });
+$('variants').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b && b.dataset.id !== S.mode) setMode(b.dataset.id); });
+function renderBrief(){
+  const s = STUDIES.find(x => x.id === S.mode), el = $('brief');
+  el.innerHTML = `<h2>${esc(s.name)}</h2><p>${esc(s.pitch)}</p>
+    <dl class="more"><dt>good for</dt><dd>${esc(s.good)}</dd><dt>watch</dt><dd>${esc(s.watch)}</dd></dl>
+    <p class="how">${esc(s.how)}${s.family === 'agreed' ? '' : ' shift-click two words to see how they connect.'}</p>
+    <button class="linkish" type="button" id="briefToggle">${el.dataset.collapsed === 'true' ? 'more' : 'less'}</button>`;
+  $('briefToggle').addEventListener('click', () => { el.dataset.collapsed = String(el.dataset.collapsed !== 'true'); renderBrief(); });
+}
+for (const k of KINDS){
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'k-' + k.id; b.textContent = k.plural;
+  b.setAttribute('aria-pressed', 'true');
+  b.addEventListener('click', () => { S.kinds.has(k.id) ? S.kinds.delete(k.id) : S.kinds.add(k.id);
+    b.setAttribute('aria-pressed', String(S.kinds.has(k.id))); computeGoals(); });
+  $('kinds').append(b);
+}
+$('find').addEventListener('input', e => { S.query = e.target.value; computeGoals(); });
+$('find').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const q = S.query.trim().toLowerCase(); if (!q) return;
+  const hit = N.map((n, i) => i).filter(i => N[i].name.toLowerCase().includes(q) || N[i].forms.some(f => f.toLowerCase().includes(q)))
+    .sort((a, b) => N[b].n - N[a].n)[0];
+  if (hit !== undefined){ S.query = ''; e.target.value = ''; setPicked([hit]); }
+});
+
+// growth: play and scrub the year
+function togglePlay(){ if (S.gt >= 11.99){ S.gt = 0; S.gtPrev = 0; growthCursor = 0; } S.playing = !S.playing; syncScrub(); if (!S.playing) refreshPicked(); }
+$('play').addEventListener('click', togglePlay);
+$('when').addEventListener('input', e => { S.playing = false; S.gt = +e.target.value / 1000 * 12; S.gtPrev = S.gt; growthCursor = countUpTo(tTime, S.gt); syncScrub(); refreshPicked(); });
+function dateAt(gt){ const m = clamp(Math.floor(gt), 0, 11), d = Math.min(30, Math.floor((gt - m) * 31) + 1); return `${d} ${MONTH_NAMES[MONTHS[m].m].slice(0, 3)} ${MONTHS[m].y}`; }
+function syncScrub(){ $('play').textContent = S.playing ? 'pause' : 'play'; $('when').value = Math.round(S.gt / 12 * 1000); $('whenLabel').textContent = dateAt(S.gt); }
+
+// the one loud thing
+let momentText = '';
+function updateMoment(){
+  let small = '', big = '';
+  const focus = active.length ? active[active.length - 1] : -1;
+  if (timed() && (S.playing || S.gt < 11.99)){
+    const m = clamp(Math.floor(S.gt), 0, 11); big = `${MONTH_NAMES[MONTHS[m].m]} ${MONTHS[m].y}`;
+    const nc = N.filter((n, i) => countUpTo(nodeTimes[i], S.gt) > 0).length, nl = [...edgeFirst].filter(x => x <= S.gt).length;
+    small = `${nc} concepts · ${nl} links so far`;
+  } else if ((S.mode === 'globes' || S.mode === 'v2') && insideGlobe() >= 0){ big = G[insideGlobe()].name; small = 'inside'; }
+  else if (S.mode === 'hemispheres' && focus >= 0){ big = SIDE[focus] < 0 ? 'who and where' : 'what and how'; small = N[focus].name; }
+  else if (focus >= 0){ big = G[N[focus].g].name; small = 'constellation'; }
+  const text = small + '|' + big;
+  if (text === momentText) return; momentText = text;
+  $('moment').innerHTML = big ? `<small>${esc(small)}</small>${esc(big)}` : '';
+}
+function insideGlobe(){ for (let g = 0; g < G.length; g++) if (ctl.t.distanceTo(GLOBE.centers[g]) < 1 && ctl.r < GLOBE.radii[g]) return g; return -1; }
+
+// ---------- panel: the thoughts behind a pick, and the path between two
+const RX = N.map(n => new RegExp('(?<![\\p{L}\\p{N}_])(' + [...n.forms].sort((a, b) => b.length - a.length)
+  .map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}\\p{N}_])', 'giu'));
+function mentionRanges(t){
+  const ranges = [];
+  for (const ci of t.c){ const rx = RX[ci]; rx.lastIndex = 0; let m; while ((m = rx.exec(t.t))) ranges.push([m.index, m.index + m[0].length, ci]); }
+  ranges.sort((a, b) => a[0] - b[0] || (b[1] - b[0]) - (a[1] - a[0]));
+  const out = []; let pos = 0; for (const r of ranges){ if (r[0] >= pos){ out.push(r); pos = r[1]; } } return out;
+}
+function highlight(t, on){
+  let out = '', pos = 0;
+  for (const [s, e, ci] of mentionRanges(t)){ out += esc(t.t.slice(pos, s)) + `<span class="cw${on.has(ci) ? ' on' : ''}" data-i="${ci}">${esc(t.t.slice(s, e))}</span>`; pos = e; }
+  return out + esc(t.t.slice(pos));
+}
+const DAYS = ['sun','mon','tue','wed','thu','fri','sat'];
+function dateLabel(d){ const x = new Date(d); return `${DAYS[x.getDay()]} ${x.getDate()} ${MONTH_NAMES[x.getMonth()].slice(0, 3)} ${x.getFullYear()} · ${d.slice(11, 16)}`; }
+const cutoff = () => timed() && S.gt < 11.99;
+const pickedThoughts = () => T.filter((t, k) => S.picked.every(p => t.c.includes(p)) && (!cutoff() || tTime[k] <= S.gt)).reverse();
+function refreshPicked(){ if (S.picked.length){ renderPanel(); buildCards(); } }
+let shown = 40;
+function renderPanel(){
+  const panel = $('panel');
+  if (S.thought >= 0 && !S.picked.length){
+    const t = T[S.thought]; panel.hidden = false; $('moment').classList.add('under-panel');
+    $('panelHead').innerHTML = `<div class="chips"><button class="chip on" type="button" data-close aria-label="close the thought">thought <b>×</b></button></div>
+      <p class="count">${dateLabel(t.d)}</p>
+      ${t.c.length ? `<p class="label">mentions</p><div class="chips">${t.c.filter(j => !S.hidden.has(j)).map(j => `<button class="chip" type="button" data-go="${j}">${esc(N[j].name)}</button>`).join('')}</div>` : ''}`;
+    $('list').innerHTML = `<li><p class="open">${highlight(t, new Set())}</p></li>`;
+    return;
+  }
+  if (!S.picked.length){ panel.hidden = true; $('moment').classList.remove('under-panel'); return; }
+  panel.hidden = false; $('moment').classList.add('under-panel');
+  const on = new Set(S.picked);
+  const list = pickedThoughts();
+  const hist = new Array(12).fill(0); list.forEach(t => hist[clamp(Math.floor(thoughtTime(t)), 0, 11)]++);
+  const hMax = Math.max(...hist, 1);
+  const last = S.picked[S.picked.length - 1];
+  const withList = NB[last].filter(({j}) => !on.has(j) && !S.hidden.has(j)).slice(0, 14);
+  let pathHtml = '';
+  if (S.picked.length === 2){
+    pathHtml = S.path && S.path.length > 2
+      ? `<p class="label">how they connect, through the strongest links</p><div class="path">${S.path.map((i, x) => (x ? `<span class="hop">${E[edgeOf.get(S.path[x - 1] + ':' + i)][2]}</span>` : '')
+          + `<button type="button" data-go="${i}">${esc(N[i].name)}</button>`).join('')}</div>`
+      : S.path ? `<p class="label">directly linked</p>` : `<p class="label">no path between them</p>`;
+  }
+  $('panelHead').innerHTML = `
+    <div class="chips">${S.picked.map(i => `<button class="chip on" type="button" data-rm="${i}" aria-label="stop filtering by ${esc(N[i].name)}">${esc(N[i].name)} <b>×</b></button>`).join('')}</div>
+    <p class="count">${list.length} thought${list.length === 1 ? '' : 's'} with ${S.picked.map(i => esc(N[i].name)).join(' · ')}${cutoff() ? ` by ${dateAt(S.gt)}` : ''}</p>
+    ${pathHtml}
+    <div class="months bars" role="img" aria-label="thoughts per month, november 2025 to october 2026">${hist.map((v, m) =>
+      `<span style="height:${v ? Math.max(6, 100 * v / hMax) : 0}%" title="${MONTH_NAMES[MONTHS[m].m]} ${MONTHS[m].y}: ${v}"></span>`).join('')}</div>
+    <div class="months names" aria-hidden="true">${hist.map((v, m) => `<span>${MONTH_NAMES[MONTHS[m].m][0]}</span>`).join('')}</div>
+    ${withList.length ? `<p class="label">appears with</p><div class="chips">${withList.map(({j, w}) =>
+      `<button class="chip" type="button" data-add="${j}" title="add ${esc(N[j].name)}: thoughts with both">${esc(N[j].name)} <b>${w}</b></button>`).join('')}</div>` : ''}`;
+  shown = 40; renderList(list, on);
+}
+function renderList(list, on){
+  $('list').innerHTML = list.slice(0, shown).map((t, k) => `<li data-k="${k}"><time>${dateLabel(t.d)}</time><p>${highlight(t, on)}</p></li>`).join('')
+    + (list.length > shown ? `<li><button class="linkish more" type="button" id="moreBtn">show ${Math.min(40, list.length - shown)} more</button></li>` : '');
+  const more = $('moreBtn'); if (more) more.addEventListener('click', () => { shown += 40; renderList(list, on); });
+}
+function flashThought(k){
+  const li = $('list').querySelector(`li[data-k="${k}"]`); if (!li) return;
+  li.scrollIntoView({block:'center', behavior: reduced.matches ? 'auto' : 'smooth'});
+  li.querySelector('p').classList.add('open'); li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1400);
+}
+$('panel').addEventListener('click', e => {
+  if (e.target.closest('[data-close]')){ S.thought = -1; renderPanel(); return; }
+  const rm = e.target.closest('[data-rm]'), add = e.target.closest('[data-add]'), go = e.target.closest('[data-go]'), w = e.target.closest('.cw');
+  if (rm){ setPicked(S.picked.filter(i => i !== +rm.dataset.rm), false); return; }
+  if (add){ setPicked([...S.picked, +add.dataset.add], false); return; }
+  if (go){ setPicked([+go.dataset.go]); return; }
+  if (w){ const i = +w.dataset.i; e.shiftKey ? setPicked([...new Set([...S.picked, i])], false) : setPicked([i]); return; }
+  const p = e.target.closest('.list p'); if (p) p.classList.toggle('open');
+});
+
+// ---------- thought cards: a picked word opens into its latest thoughts, flat and readable in place
+function clearCards(){ for (const c of cards){ scene.remove(c.sprite); c.sprite.material.map.dispose(); c.sprite.material.dispose(); } cards = []; }
+function cardTexture(t, on){
+  const W = 560, Hh = 320, sc = 2, c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = W * sc; c.height = Hh * sc; x.scale(sc, sc);
+  x.fillStyle = CSSV.paper; x.globalAlpha = .96; x.beginPath(); x.roundRect(1, 1, W - 2, Hh - 2, 20); x.fill(); x.globalAlpha = 1;
+  x.strokeStyle = CSSV.line; x.lineWidth = 1.5; x.stroke();
+  x.font = `500 17px ${SANS}`; x.fillStyle = CSSV.quiet; x.fillText(dateLabel(t.d), 26, 40);
+  x.font = `400 23px ${SANS}`;
+  const marks = mentionRanges(t).filter(r => on.has(r[2]));
+  const tokens = []; let pos = 0;
+  for (const [s, e] of marks){ if (s > pos) tokens.push([t.t.slice(pos, s), 0]); tokens.push([t.t.slice(s, e), 1]); pos = e; }
+  tokens.push([t.t.slice(pos), 0]);
+  const pieces = []; for (const [text, hot] of tokens) for (const part of text.split(/(\s+)/)) if (part) pieces.push([part, hot]);
+  let px = 26, py = 82; const lh = 32, maxX = W - 26, maxLines = 7; let line = 0;
+  for (const [part, hot] of pieces){
+    if (/^\s+$/.test(part)){ px += x.measureText(' ').width; continue; }
+    const w = x.measureText(part).width;
+    if (px + w > maxX && px > 26){ line++; px = 26; py += lh; }
+    if (line >= maxLines - 1 && px + w > maxX - 30){ x.fillStyle = CSSV.quiet; x.fillText('…', px, py); break; }
+    x.fillStyle = hot ? CSSV.blue : CSSV.ink; x.fillText(part, px, py);
+    if (hot) x.fillRect(px, py + 5, w, 2.5);
+    px += w;
+  }
+  const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
+  return {tex, aspect: W / Hh};
+}
+function buildCards(){
+  clearCards();
+  if (!LOOK[S.mode].cards || !S.picked.length || !words.length) return;
+  const on = new Set(S.picked);
+  pickedThoughts().slice(0, 5).forEach((t, k) => {
+    const {tex, aspect} = cardTexture(t, on);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false, depthWrite:false, opacity:0}));
+    sprite.scale.set(8.4, 8.4 / aspect, 1); sprite.renderOrder = 6; scene.add(sprite);
+    cards.push({sprite, t, k});
+  });
+}
+
+// ---------- per-frame writing of geometry
+const pa = new V3(), pb = new V3(), right = new V3(), up = new V3();
+function curvePoint(a, b, c, t, out){
+  const u = 1 - t;
+  return out.set(u * u * a.x + 2 * u * t * c.x + t * t * b.x, u * u * a.y + 2 * u * t * c.y + t * t * b.y, u * u * a.z + 2 * u * t * c.z + t * t * b.z);
+}
+function writeEdges(k){
+  const {pos, col} = edges; let v = 0;
+  const hot = new Set(active), growth = timed();
+  E.forEach(([a, b], e) => {
+    ctrlCur[e].lerp(ctrlGoal[e], k);
+    eVis[e] += (eGoal[e] - eVis[e]) * k;
+    const onPath = pathEdges.has(e), lit = onPath || (!S.path && (hot.has(a) || hot.has(b)));
+    let al = Math.min(alpha[a], alpha[b]) * eVis[e] * mix.edges * (C.dark ? .55 : .5) * eTime[e];
+    let c = C.lineBase;
+    const age = S.gt - edgeFirst[e], newLink = growth && age >= 0 && age < .45;
+    if (lit){ al = Math.max(alpha[a], alpha[b]) * mix.edges * .9 * eTime[e]; c = C.blue; }
+    else if (active.length) al *= .35;
+    if (newLink){ al = Math.max(al, .8 * (1 - age / .45)); c = C.blue; }
+    const dashed = isBridge[e] && mixGoal.off > .5 && !lit, dendrite = mix.dend, reach = lerp(.3, .1 + .38 * strengthOf[e], mix.real);
+    for (let s = 0; s < SEG; s++){
+      const dash = dashed && s % 2 ? 0 : 1;
+      for (const t of [s / SEG, (s + 1) / SEG]){
+        curvePoint(cur[a], cur[b], ctrlCur[e], t, pa);
+        pos[v * 3] = pa.x; pos[v * 3 + 1] = pa.y; pos[v * 3 + 2] = pa.z;
+        const m = Math.min(t, 1 - t);
+        let f = lit ? 1 : .55 + .45 * Math.sin(Math.PI * t);
+        f *= 1 - dendrite * .9 * smooth(reach - .14, reach + .14, m);           // dendrites: strong at the cells, a gap in the middle
+        col[v * 4] = c.r; col[v * 4 + 1] = c.g; col[v * 4 + 2] = c.b; col[v * 4 + 3] = al * f * dash; v++;
+      }
+    }
+  });
+  dirty(edges, 'position', 'aColor');
+}
+const gTotal = G.map(g => g.members.reduce((s, i) => s + N[i].n, 0));
+const gFill = new Float32Array(G.length).fill(1);
+function stepGlobes(dt){
+  const kk = reduced.matches ? 1 : Math.min(1, dt * 4);
+  G.forEach((g, gi) => {
+    const f = timed() && S.gt < 11.99 ? g.members.reduce((s, i) => s + countNow[i], 0) / gTotal[gi] : 1;
+    gFill[gi] += (f - gFill[gi]) * kk;
+  });
+  N.forEach((n, i) => goal[i].copy(GLOBE.dirs[i]).multiplyScalar(globeRadius(n.g)).add(GLOBE.centers[n.g]));
+  E.forEach(([a, b], k) => ctrlFor('v2', k, goal[a], goal[b], ctrlGoal[k]));
+}
+function globeRadius(g){ return GLOBE.radii[g] * (.4 + .6 * Math.sqrt(gFill[g])); }
+function writeField(k){
+  const {pos, col, size} = field, g = fGoal, c = C.dust, b = C.blue, m = mix.field * (C.dark ? 1 : .6);
+  for (let i = 0; i < NF; i++){
+    let ta = g.alpha[i];
+    if (g.gi){                                   // a growing globe: the skin sits at today's size, and fills in dot by dot
+      const gg = g.gi[i], rad = globeRadius(gg) * g.jit[i], c0 = GLOBE.centers[gg];
+      for (let q = 0; q < 3; q++) fCur.pos[i * 3 + q] += (c0.getComponent(q) + g.dir[i * 3 + q] * rad - fCur.pos[i * 3 + q]) * k;
+      ta *= smooth(g.birth[i], g.birth[i] + .08, gFill[gg] * 1.05);
+    } else for (let q = 0; q < 3; q++) fCur.pos[i * 3 + q] += (g.pos[i * 3 + q] - fCur.pos[i * 3 + q]) * k;
+    fCur.size[i] += (g.size[i] - fCur.size[i]) * k; fCur.alpha[i] += (ta - fCur.alpha[i]) * k; fCur.tone[i] += (g.tone[i] - fCur.tone[i]) * k;
+    const t = fCur.tone[i];
+    col[i * 4] = c.r + (b.r - c.r) * t; col[i * 4 + 1] = c.g + (b.g - c.g) * t; col[i * 4 + 2] = c.b + (b.b - c.b) * t; col[i * 4 + 3] = fCur.alpha[i] * m;
+    size[i] = fCur.size[i];
+  }
+  pos.set(fCur.pos);
+  field.u.uSoft.value = mix.soft;
+  dirty(field, 'position', 'aColor', 'aSize');
+}
+const DOT = new V3(), DJ = (() => { const r = rng(42); return T.map(() => randIn(r).multiplyScalar(1.2)); })();
+function writeDots(k){
+  const {pos, col, size} = dots; const hot = new Set(active);
+  const qc = C.dark ? C.mist.clone().lerp(C.ink, .25) : C.quiet;
+  T.forEach((t, i) => {
+    if (S.mode === 'v2' && t.c.length){ DOT.set(0, 0, 0); t.c.forEach(c => DOT.add(cur[c])); DOT.multiplyScalar(1 / t.c.length).add(DJ[i]); tCur[i].lerp(DOT, k); }
+    else tCur[i].lerp(tGoal[i], k);
+    pos[i * 3] = tCur[i].x; pos[i * 3 + 1] = tCur[i].y; pos[i * 3 + 2] = tCur[i].z;
+    const lit = hot.size && S.picked.length ? S.picked.every(p => t.c.includes(p)) : t.c.some(c => hot.has(c));
+    const age = S.gt - tTime[i], recent = timed() && age >= 0 && age < .5;
+    const target = timed() ? (age >= 0 ? 1 : 0) : 1;
+    dotVis[i] += (target - dotVis[i]) * Math.min(1, k * 3);
+    const c = lit || recent ? C.blue : qc;
+    let a = mix.dots * dotVis[i] * (lit ? .95 : recent ? .95 * (1 - age / .5) + .3 : (hot.size ? .12 : (C.dark ? .4 : .3)));
+    if (t.c.length && !t.c.some(c => S.kinds.has(N[c].kind))) a *= .2;
+    col[i * 4] = c.r; col[i * 4 + 1] = c.g; col[i * 4 + 2] = c.b; col[i * 4 + 3] = a;
+    size[i] = lit || recent ? .36 : .2;
+  });
+  dirty(dots, 'position', 'aColor', 'aSize');
+}
+function writeSomas(){
+  const {pos, col, size} = somas, star = mix.off > .5;
+  N.forEach((n, i) => {
+    pos[i * 3] = cur[i].x; pos[i * 3 + 1] = cur[i].y; pos[i * 3 + 2] = cur[i].z;
+    const lit = emph[i] === 2, c = lit ? C.blue : C.ink;
+    col[i * 4] = c.r; col[i * 4 + 1] = c.g; col[i * 4 + 2] = c.b; col[i * 4 + 3] = mix.somas * alpha[i] * timeVis[i] * (lit ? 1 : .85);
+    const f = Math.sqrt(countNow[i] / nMax);
+    size[i] = countNow[i] ? (star ? .5 + 1.5 * f : .45 + 1.3 * f) * (lit ? 1.4 : 1) : 0;
+  });
+  dirty(somas, 'position', 'aColor', 'aSize');
+}
+// signals: along a pick's links, along a path in order, between the concepts of each new thought, and now and then by themselves
+let ambientT = 0;
+function spawn(from, to, e, strength, delay = 0, speed = .5 + Math.random() * .35, path = false){
+  const p = pulseState.find(p => p.life <= 0); if (!p) return;
+  Object.assign(p, {from, to, e, t:0, life:1, speed, strength, delay, path});
+}
+function writePulses(dt){
+  const {pos, col, size} = pulses;
+  if (!reduced.matches){
+    if (S.path && S.path.length > 1){
+      if (!pulseState.some(p => p.life > 0 && p.path))
+        for (let x = 0; x + 1 < S.path.length; x++) spawn(S.path[x], S.path[x + 1], edgeOf.get(S.path[x] + ':' + S.path[x + 1]), 1, x * .55, 1.6, true);
+    } else if (S.picked.length && S.mode !== 'stars'){
+      const src = S.picked, links = [];
+      E.forEach(([a, b], k) => { if (src.includes(a)) links.push([a, b, k]); else if (src.includes(b)) links.push([b, a, k]); });
+      if (links.length && Math.random() < dt * 2.4){ const [f, t, k] = links[Math.floor(Math.random() * links.length)]; spawn(f, t, k, 1); }
+    } else if (S.mode === 'v1' || S.mode === 'v2'){
+      if (performance.now() - S.lastAny < 60000){
+        ambientT += dt;
+        while (ambientT > .1){ ambientT -= .1;
+          for (let tries = 0; tries < 12; tries++){
+            const k = Math.floor(Math.random() * E.length), w = recency(k);
+            if (Math.random() < w){ spawn(E[k][0], E[k][1], k, .35 + .5 * w, 0, .4 + Math.random() * .3); break; }
+          }
+        }
+      }
+    } else if (S.mode === 'shell' || S.mode === 'hemispheres' || S.mode === 'neurons'){
+      ambientT += dt;
+      const every = S.mode === 'neurons' ? .07 : .35;
+      while (ambientT > every){ ambientT -= every; const k = Math.floor(Math.random() * E.length);
+        if (eGoal[k] > .05) spawn(E[k][0], E[k][1], k, S.mode === 'neurons' ? .7 : .45, 0, .35 + Math.random() * .3); }
+    }
+  }
+  pulseState.forEach((p, i) => {
+    if (p.life > 0){ if (p.delay > 0) p.delay -= dt; else { p.t += dt * p.speed; if (p.t >= 1){ p.life = 0; p.path = false; } } }
+    if (p.life <= 0 || p.delay > 0 || reduced.matches){ col[i * 4 + 3] = 0; return; }
+    curvePoint(cur[p.from], cur[p.to], ctrlCur[p.e], p.t, pa);
+    pos.set([pa.x, pa.y, pa.z], i * 3);
+    const a = Math.sin(Math.PI * p.t) * p.strength * Math.min(alpha[p.from], alpha[p.to]) * eTime[p.e];
+    col.set([C.blue.r, C.blue.g, C.blue.b, a], i * 4); size[i] = p.path ? .8 : .55;
+  });
+  dirty(pulses, 'position', 'aColor', 'aSize');
+}
+function recency(k){                                // 1 for a link shared just now, fading over about a month
+  const c = countUpTo(edgeTimes[k], S.gt); if (!c) return 0;
+  return Math.exp(-(S.gt - edgeTimes[k][c - 1]) / .75);
+}
+function groupCentre(g, P){ const c = new V3(); G[g].members.forEach(i => c.add(P[i])); return c.multiplyScalar(1 / G[g].members.length); }
+
+// growth: advance the year and fire for each thought as it passes
+let growthCursor = 0;
+const countNow = N.map(n => n.n);
+function stepGrowth(dt){
+  if (!timed()){ timeVis.fill(1); eTime.fill(1); countNow.forEach((x, i) => countNow[i] = N[i].n); return; }
+  if (S.playing){ S.gt = Math.min(12, S.gt + dt * 12 / 40); if (S.gt >= 12){ S.playing = false; refreshPicked(); } }
+  while (growthCursor < T.length && tTime[growthCursor] <= S.gt){
+    if (S.playing && !reduced.matches){
+      const c = T[growthCursor].c; let n = 0;
+      for (let x = 0; x < c.length && n < 3; x++) for (let y = x + 1; y < c.length && n < 3; y++){
+        const k = edgeOf.get(c[x] + ':' + c[y]); if (k !== undefined){ spawn(c[x], c[y], k, .9, 0, 1.2); n++; } }
+    }
+    growthCursor++;
+  }
+  S.gtPrev = S.gt;
+  const kk = Math.min(1, dt * 6);
+  N.forEach((n, i) => {
+    const c = countNow[i] = countUpTo(nodeTimes[i], S.gt);
+    const last = c ? nodeTimes[i][c - 1] : -9, idle = S.gt - last;
+    timeVis[i] += ((c ? 1 - .6 * smooth(1.2, 3, idle) : 0) - timeVis[i]) * kk;         // words you haven't said in a while fade
+    Hg[i] = c ? heightFor(c) : .6;
+    if (emph[i] !== 2 && S.hover !== i) goalColor[i] = c && idle < .5 && LOOK[S.mode].autoplay ? 'blue' : (active.length && !related.has(i) ? 'quiet' : 'ink');
+  });
+  E.forEach((e, k) => { eTime[k] += ((edgeFirst[k] <= S.gt ? 1 : 0) - eTime[k]) * kk; });
+}
+
+// ---------- loop
+let lastT = performance.now(), running = true, viewOff = 0, viewOffY = 0, momentTick = 0;
+function frame(now){
+  if (!running) return;
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  updateCamera(dt, now);
+  const k = reduced.matches ? 1 : 1 - Math.exp(-dt * 2.6), ka = reduced.matches ? 1 : 1 - Math.exp(-dt * 6);
+  for (const key in mix) mix[key] += (mixGoal[key] - mix[key]) * k;
+  stepGrowth(dt);
+  if (S.mode === 'v2') stepGlobes(dt);
+  const lod = mixGoal.lodN ? (S.mode === 'shell' || S.mode === 'hemispheres' ? smooth(40, 80, ctl.r) : smooth(R0 * 1.3, R0 * 2.6, ctl.r)) : 0;
+  words.forEach((w, i) => {
+    cur[i].lerp(goal[i], k);
+    alpha[i] += (goalAlpha[i] - alpha[i]) * ka;
+    Hc[i] += (Hg[i] - Hc[i]) * ka;
+    w.position.copy(cur[i]);
+    const u = w.material.uniforms;
+    const small = 1 - lod * (1 - clamp(N[i].n / (mixGoal.lodN || 1), 0, 1));
+    let back = 1;
+    if (mix.back > .01){
+      tmp.subVectors(camera.position, cur[i]).normalize();
+      const facing = tmp.dot(pb.copy(cur[i]).normalize());
+      back = 1 - mix.back * (1 - (.12 + .88 * smooth(-.3, .3, facing)));
+    }
+    u.uAlpha.value = alpha[i] * timeVis[i] * (emph[i] === 2 ? 1 : small * back);
+    u.uH.value = Hc[i]; u.uOff.value = mix.off;
+    u.uColor.value.lerp(C[goalColor[i]], ka);
+  });
+  // constellation names
+  const inG = S.mode === 'globes' || S.mode === 'v2' ? insideGlobe() : -1;
+  groupLabels.forEach((m, g) => {
+    const u = m.material.uniforms, sz = Math.sqrt(G[g].members.length);
+    let target = 0;
+    if (S.mode === 'cloud' || S.mode === 'v1'){ m.position.copy(groupCentre(g, cur)); u.uH.value = 2.4 + .5 * sz; target = smooth(R0 * 1.5, R0 * 2.3, ctl.r) * .7; }
+    if (S.mode === 'nebula'){ m.position.copy(groupCentre(g, cur)); m.position.y -= 2 + sz; u.uH.value = 2.6 + .6 * sz; target = .3 * smooth(R0 * 1.4, R0 * 2.4, ctl.r); }
+    if (S.mode === 'stars'){ m.position.copy(groupCentre(g, cur)).normalize().multiplyScalar(SKY * 1.04); u.uH.value = (3 + .7 * sz) * 1.6; target = .22; }
+    if (S.mode === 'v2'){ m.position.copy(GLOBE.centers[g]); m.position.y += globeRadius(g) + 2.4; u.uH.value = 2.6 + .45 * sz; target = inG === g ? 0 : .85 * (1 - smooth(75, 45, ctl.r)) * smooth(0, .04, gFill[g]); }   // names step back once you are close to the words
+    if (S.mode === 'globes'){ m.position.copy(GLOBE.centers[g]); m.position.y += GLOBE.radii[g] + 2.2; u.uH.value = 2.2 + .4 * sz; target = inG === g ? 0 : .85; }
+    target *= mix.groups * (active.length ? .3 : 1);
+    u.uAlpha.value += (target - u.uAlpha.value) * ka; u.uColor.value.copy(S.mode === 'stars' ? C.blue : C.ink);
+  });
+  hemiLabels.forEach(m => { const u = m.material.uniforms; u.uAlpha.value = mix.hemi * .75; u.uColor.value.copy(C.ink); });
+  // cards ring the picked word, always facing you
+  if (cards.length){
+    right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1);
+    const w = cur[S.picked[S.picked.length - 1]], n = cards.length;
+    cards.forEach((c, q) => {
+      const a = Math.PI / 2 - q / n * Math.PI * 2 - Math.PI / n;
+      c.sprite.position.copy(w).addScaledVector(right, Math.cos(a) * 10.5).addScaledVector(up, Math.sin(a) * 7);
+      const target = mix.cards * (1 - smooth(55, 90, ctl.r));
+      c.sprite.material.opacity += (target - c.sprite.material.opacity) * ka;
+    });
+  }
+  writeEdges(k); writeField(k); writeDots(k); writeSomas(); writePulses(dt);
+  grat.u.uMul.value = mix.grat; arbors.u.uMul.value = mix.arbors;
+  if (mix.arbors > .01){ const base = C.dark ? .45 : .3;
+    ARB.forEach(([, , a, n], q) => { const v = a * base * timeVis[n] * (countNow[n] ? 1 : 0); arbors.col[q * 8 + 3] = v; arbors.col[q * 8 + 7] = v; });
+    dirty(arbors, 'aColor'); }
+  somas.u.uSoft.value = .6;
+  // focus where you look; far things blur and fade
+  const fd = lerp(ctl.r, SKY, mix.inside);
+  U.uFocus.value = fd; U.uBlur.value = lerp(.055, .02, mix.inside);
+  U.uFogNear.value = lerp(fd * .8 + 10, SKY * 2, mix.inside); U.uFogFar.value = lerp(fd * 2.4 + 70, SKY * 3, mix.inside);
+  U.uNear.value = 7;
+  U.uScale.value = canvas.clientHeight * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
+  if (timed() || S.mode === 'globes' || S.mode === 'v2'){ if ((momentTick += dt) > .2){ momentTick = 0; updateMoment(); if (timed()) syncScrub(); } }
+  const open = !$('panel').hidden, wide = innerWidth >= 760;
+  viewOff += ((open && wide ? 200 : 0) - viewOff) * ka;
+  viewOffY += ((open && !wide ? canvas.clientHeight * .24 : 0) - viewOffY) * ka;
+  camera.setViewOffset(canvas.clientWidth, canvas.clientHeight, viewOff, viewOffY, canvas.clientWidth, canvas.clientHeight);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function resize(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running){ lastT = performance.now(); requestAnimationFrame(frame); } });
+
+// ---------- start, once the type is loaded (words are drawn into textures)
+async function start(){
+  const faces = ['600 72px "Funnel Display"', '600 72px "Funnel Sans"', '400 72px "Funnel Sans"', 'italic 400 72px "Funnel Sans"', '500 17px "Funnel Sans"'];
+  await Promise.race([Promise.all(faces.map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]);
+  readTheme();
+  words = N.map((n, i) => labelMesh(textTexture(n.name, FONT[n.kind], 72), H0[i]));
+  groupLabels = G.map(g => { const m = labelMesh(textTexture(g.name, FONT.group, 96), 3); m.renderOrder = 5; return m; });
+  hemiLabels = ['who and where', 'what and how'].map((t, s) => { const m = labelMesh(textTexture(t, FONT.group, 96), 4.6);
+    m.position.set((s ? 1 : -1) * 15, BRAIN.ry + 7, 4); m.renderOrder = 5; return m; });
+  resize();
+  let saved = null;
+  try { saved = localStorage.getItem('space-study-4'); } catch {}
+  const h = location.hash.slice(1), fromHash = LEGACY[h] || h;
+  const first = STUDIES.some(s => s.id === fromHash) ? fromHash : STUDIES.some(s => s.id === saved) ? saved : 'v2';
+  if (innerWidth < 760) $('brief').dataset.collapsed = 'true';
+  ctl.r = R0 * 4;   // arrive from far out
+  setMode(first);
+  window.__space = {S, ctl, cur, words, alpha, U, N, setMode, setPicked, field, fCur, mix, get fGoal(){ return fGoal; }, GLOBE,
+    tick(n = 120){ for (let i = 0; i < n; i++){ lastT -= 1000 / 60; frame(lastT + 1000 / 60); } return n; }};
+  { const q = new URLSearchParams(location.search);   // test hook: ?pick=Lea,Isar&r=60&th=1&gt=6&tick=150
+    if (q.get('theme')){ document.documentElement.dataset.theme = q.get('theme'); readTheme(); }
+    if (q.get('pick')) setPicked(q.get('pick').split(',').map(n => N.findIndex(x => x.name === n)).filter(i => i >= 0));
+    if (q.get('r')) ctl.g.r = +q.get('r'); if (q.get('th')) ctl.g.th = +q.get('th');
+    if (q.get('globe')) flyToGroup(+q.get('globe'));
+    if (q.get('gt')){ S.gt = S.gtPrev = +q.get('gt'); S.playing = false; growthCursor = countUpTo(tTime, S.gt); }
+    if (q.get('tick')) window.__space.tick(+q.get('tick')); }
+  requestAnimationFrame(t => { lastT = t; frame(t); });
+}
+addEventListener('hashchange', () => { const h = location.hash.slice(1), id = LEGACY[h] || h; if (STUDIES.some(s => s.id === id) && id !== S.mode) setMode(id); });
+start();
+</script>
+
+

@@ -57,7 +57,7 @@
 ## Build steps
 Each step is one PR against main.
 
-1. **Real-data check** (#60). A script you run yourself writes your structure (concept names and kinds, monthly counts, links, constellations; no thought text) to a temporary folder outside the repo, shows it in a local, unpublished studies page, prints an anonymous summary to share, and deletes the folder afterwards. The zoom levels and the type styles are tuned on it, and the owner approves the look before step 4. Done on 2026-12-02 with a first export of 19 thoughts over 84 months: the zoom levels became relative to the archive, long empty stretches fold away, and the owner approved the look.
+1. **Real-data check** (#60). A script you run yourself writes your structure (concept names and kinds, each thought's date and the concepts it mentions, links, constellations; no thought text) to a temporary folder outside the repo, shows it in a local, unpublished studies page, prints an anonymous summary to share, and deletes the folder afterwards. The zoom levels and the type styles are tuned on it, and the owner approves the look before step 4. Done on 2026-12-02 with a first export of 19 thoughts over 84 months: the zoom levels became relative to the archive, long empty stretches fold away, and the owner approved the look.
 2. **Background step** (#61): links, constellations and positions saved; the rebuild rules; "rebuild space" in settings → general.
 3. **Hiding a concept** (#62): the menu entry, the hidden list, and the filtering.
 4. **The Metal view** (#63): globes, words with depth blur, links, dots, camera, picking with the reading panel, zoom levels with names, stepping inside a globe. It replaces today's list and closes #43.

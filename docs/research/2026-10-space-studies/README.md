@@ -2,7 +2,7 @@
 
 Live 3D studies we used to decide what **space** (⌘4) becomes. The outcome is [ADR 0017](../../decisions/0017-the-space-view.md); the study called **space v2** is that decision as a picture.
 
-Everything in them is invented: the concepts come from the synthetic journal in `eval/synthetic-journal`, found by whole-word match the way tällmi's mentions work.
+The studies checked into the repo use invented data: the concepts come from the synthetic journal in `eval/synthetic-journal`, found by whole-word match the way tällmi's mentions work. [Step 1](#on-your-own-concepts-step-1) shows the same page on your own concepts, on your Mac only.
 
 ## Look at them
 
@@ -14,7 +14,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory docs/research/2026-10-s
 
 Then open `http://localhost:8765/preview.html`. The page loads three.js 0.160.0 from jsDelivr and the Funnel fonts from Google Fonts. It is a design tool and never part of the app.
 
-- `build_data.py` writes `data.json`: 141 concepts, 670 links, 985 thoughts, 17 constellations.
+- `build_data.py` writes `data.json`: 141 concepts, 670 links, 985 thoughts, 17 constellations. It and `export_real.py` build their data through `space_graph.py`.
 - `assemble.py` inlines it into `space-studies.html` (the page as published) and `preview.html` (the same page with a document skeleton, for a local server). All three are generated and not checked in.
 - For screenshots without a running animation, the page takes test parameters: `?pick=Lea,Sven&gt=4.5&theme=light&tick=240#v2` picks words, sets the timeline (months since the start), forces a theme and advances 240 frames. `?globe=1` steps inside a globe.
 
@@ -51,8 +51,14 @@ It shows the studies on your own concepts, on this Mac only:
 
 - It reads tällmi's local index read-only. macOS asks once whether Terminal may read tällmi's data.
 - It writes **structure only** into a private temporary folder: concept names and kinds, each thought's date and the concepts it mentions, links and constellations. **No thought text.** Cards and the reading panel show which concepts each thought mentions instead of its words.
-- It opens the page at `http://127.0.0.1:8766/preview.html#v2`, reachable only from this Mac.
+- It opens the page at `http://127.0.0.1:8766/preview.html#v2`. `serve_private.py` answers only requests for 127.0.0.1 and tells the browser to keep no copy. The page still loads three.js and the fonts from jsDelivr and Google Fonts; it sends them nothing.
 - Ctrl-c stops it and deletes the folder.
 - It prints an **anonymous summary** (counts and sizes, no names) that you can paste into a conversation or an issue.
 
-`--db FILE` reads another copy of the database, for example the demo app's. `export_real.py` and `build_data.py` both build their data through `space_graph.py`, so your page and the invented one are made the same way.
+- Times are shown in your local time zone. An empty stretch of more than two months folds into a short break on the timeline.
+
+Options:
+- `--db FILE` reads another copy of the database, for example the demo app's.
+- `--min-thoughts 2` leaves out concepts with only one thought. Use it if a very large archive (well over a thousand concepts) makes the page slow to open.
+
+`python3 -I docs/research/2026-10-space-studies/test_space_tools.py` checks the export against small stand-in databases: an ordinary archive, one without links, one where nothing is mentioned, a database path with odd characters, local times, and no thought text anywhere.

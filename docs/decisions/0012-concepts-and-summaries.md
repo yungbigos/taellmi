@@ -37,7 +37,7 @@
 - **flow:** under each thought, its summary, concept badges and up to `explore.related_count` related thoughts.
   - Related thoughts are the nearest by meaning, using the stored passage vectors. No model runs for this.
   - Concept words in the text are underlined, until you edit the text.
-- **space (⌘4):** for now a list of every concept by kind, with counts. Choosing one shows its thoughts and the concepts that appear with it. The 3D version comes later.
+- **space (⌘4):** for now a list of every concept by kind, with counts. Choosing one shows its thoughts and the concepts that appear with it. The 3D version is decided in [ADR 0017](0017-the-space-view.md).
 
 ## Why
 - **Apple's model is already on the Mac** and costs no memory of ours. It handles German and English, and guided generation makes its answers reliable to store.
